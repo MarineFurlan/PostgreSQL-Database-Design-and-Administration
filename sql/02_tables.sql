@@ -49,7 +49,7 @@ CONSTRAINT chk_family_trees_visibility CHECK (visibility IN ('public', 'private'
 
 
 /*====================================================================
-TREE_MEMBERSHIP
+TREE_MEMBERSHIPS
 =======================================================================
   Column                     Type	                    Rules
 tree_membership_id	        BIGINT	                PK, automatic generation
@@ -65,3 +65,35 @@ family_tree_id BIGINT NOT NULL REFERENCES family_trees(family_tree_id),
 role VARCHAR NOT NULL,
 CONSTRAINT chk_tree_memberships_role CHECK (role IN ('admin', 'co-admin')),
 UNIQUE(customer_id, family_tree_id));
+
+
+
+/*====================================================================
+TREE_MEMBERS
+=======================================================================
+  Column                     Type	                    Rules
+tree_member_id	            BIGINT	                PK, automatic generation
+individual_id	            BIGINT	                FK, NOT NULL
+family_tree_id	            BIGINT	                FK, NOT NULL
+first_name	                VARCHAR
+last_name	                VARCHAR
+sex	                        VARCHAR	                CHECK (male or female)
+date_of_birth	            DATE
+place_of_birth	            VARCHAR
+date_of_death	            DATE
+place_of_death	            VARCHAR
+*/
+
+CREATE TABLE tree_members
+(tree_member_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+individual_id BIGINT NOT NULL REFERENCES individuals(individual_id),
+family_tree_id BIGINT NOT NULL REFERENCES family_trees(family_tree_id),
+first_name VARCHAR,
+last_name VARCHAR,
+sex VARCHAR,
+date_of_birth DATE,
+place_of_birth VARCHAR,
+date_of_death DATE,
+place_of_death VARCHAR,
+CONSTRAINT chk_tree_members_sex CHECK (sex IN ('male', 'female')),
+UNIQUE(individual_id, family_tree_id));
