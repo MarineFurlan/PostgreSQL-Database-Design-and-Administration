@@ -96,4 +96,32 @@ place_of_birth VARCHAR,
 date_of_death DATE,
 place_of_death VARCHAR,
 CONSTRAINT chk_tree_members_sex CHECK (sex IN ('male', 'female')),
+CONSTRAINT uq_tree_members_member_tree UNIQUE(tree_member_id, family_tree_id),
 UNIQUE(individual_id, family_tree_id));
+
+
+
+
+
+
+
+/*====================================================================
+TREE_RELATIONSHIPS
+=======================================================================
+  Column                     Type	                    Rules
+tree_relationship_id	    BIGINT	                PK, automatic generation
+family_tree_id	            BIGINT	                FK, NOT NULL
+parent_tree_member_id	    BIGINT                  FK, NOT NULL, CHECK (id different from child id)
+child_tree_member_id	    BIGINT                  FK, NOT NULL
+*/
+
+
+CREATE TABLE tree_relationships
+(tree_relationship_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+family_tree_id BIGINT NOT NULL,
+parent_tree_member_id BIGINT NOT NULL,
+child_tree_member_id BIGINT NOT NULL,
+CONSTRAINT ck_tree_relationships_autoparenty CHECK (parent_tree_member_id <> child_tree_member_id),
+CONSTRAINT fk_tree_members_same_tree_id_parent FOREIGN KEY (parent_tree_member_id, family_tree_id) REFERENCES tree_members (tree_member_id, family_tree_id),
+CONSTRAINT fk_tree_members_same_tree_id_child FOREIGN KEY (child_tree_member_id, family_tree_id) REFERENCES tree_members (tree_member_id, family_tree_id),
+UNIQUE (parent_tree_member_id, child_tree_member_id));
