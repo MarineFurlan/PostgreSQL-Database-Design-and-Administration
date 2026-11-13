@@ -125,3 +125,36 @@ CONSTRAINT ck_tree_relationships_autoparenty CHECK (parent_tree_member_id <> chi
 CONSTRAINT fk_tree_members_same_tree_id_parent FOREIGN KEY (parent_tree_member_id, family_tree_id) REFERENCES tree_members (tree_member_id, family_tree_id),
 CONSTRAINT fk_tree_members_same_tree_id_child FOREIGN KEY (child_tree_member_id, family_tree_id) REFERENCES tree_members (tree_member_id, family_tree_id),
 UNIQUE (parent_tree_member_id, child_tree_member_id));
+
+
+
+
+
+
+
+/*====================================================================
+TREE_MARRIAGES
+=======================================================================
+  Column                     Type	                    Rules
+tree_marriage_id	        BIGINT	                PK, automatic generation
+family_tree_id	            BIGINT	                FK, NOT NULL
+husband_tree_member_id	    BIGINT                  FK, NOT NULL, CHECK sex is male
+wife_tree_member_id	        BIGINT                  FK, NOT NULL, CHECK sex is female
+marriage_date               DATE
+marriage_place              VARCHAR
+divorce_date                DATE
+*/
+
+
+CREATE TABLE tree_marriages
+(tree_marriage_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+family_tree_id BIGINT NOT NULL,
+husband_tree_member_id BIGINT NOT NULL,
+wife_tree_member_id BIGINT NOT NULL,
+marriage_date DATE,
+marriage_place VARCHAR,
+divorce_date DATE,
+CONSTRAINT ck_tree_marriages_automarriage CHECK (husband_tree_member_id <> wife_tree_member_id),
+CONSTRAINT fk_tree_members_same_tree_id_husband FOREIGN KEY (husband_tree_member_id, family_tree_id) REFERENCES tree_members (tree_member_id, family_tree_id),
+CONSTRAINT fk_tree_members_same_tree_id_wife FOREIGN KEY (wife_tree_member_id, family_tree_id) REFERENCES tree_members (tree_member_id, family_tree_id),
+UNIQUE (husband_tree_member_id, wife_tree_member_id));
