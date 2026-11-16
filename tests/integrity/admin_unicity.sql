@@ -68,6 +68,12 @@ Should create an error
 INSERT INTO tree_memberships(customer_id, family_tree_id, role)
 VALUES (2, 1, 'admin')
 RETURNING tree_membership_id;
+
+
+
+
+
+
 /*=============================================================================================
 ADD SECOND TREE WITHOUT ANY MEMBERSHIP
 ===============================================================================================
@@ -108,6 +114,27 @@ RETURNING family_tree_id;
 INSERT INTO tree_memberships(customer_id, family_tree_id, role)
 VALUES (2, 3, 'admin')
 RETURNING tree_membership_id;
+
+COMMIT;
+
+
+
+
+
+
+/*=============================================================================================
+DELETE LAST ADMIN OF A TREE
+===============================================================================================
+Should :
+- trigger check_admin_count() for tree creation
+- stop tree creation
+- raise error "An administrator is required for this family tree"
+*/
+
+BEGIN;
+
+DELETE FROM tree_memberships
+WHERE (family_tree_id = 3 AND tree_membership_id = 3);
 
 COMMIT;
 
