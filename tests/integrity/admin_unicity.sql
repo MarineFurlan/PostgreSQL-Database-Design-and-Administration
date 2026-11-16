@@ -192,3 +192,35 @@ WHERE customer_id = 1 AND family_tree_id = 3;
 
 COMMIT;
 
+
+
+
+
+/*=============================================================================================
+ADMIN BECOME CO-ADMIN WITHOUT PROMOTING ANY MEMBER AS ADMIN
+===============================================================================================
+Should :
+- trigger check_admin_count() for tree membership change : admin to co-admin
+- stop transaction
+- raise error "An administrator is required for this family tree"
+*/
+
+BEGIN;
+
+/*
+FROM
+tree_membership_id      customer_id       family_tree_id         role
+1                             1                  1               admin
+4                             1                  3               admin
+
+TOtree_membership_id      customer_id       family_tree_id         role
+1                             1                  1               admin
+4                             1                  3               co-admin
+*/
+
+UPDATE tree_memberships
+SET role = 'co-admin'
+WHERE customer_id = 1 AND family_tree_id = 3;
+
+COMMIT;
+
