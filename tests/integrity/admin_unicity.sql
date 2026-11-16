@@ -138,3 +138,57 @@ WHERE (family_tree_id = 3 AND tree_membership_id = 3);
 
 COMMIT;
 
+
+
+
+
+
+/*=============================================================================================
+REPLACE ADMINISTRATOR WITH CO-ADMIN WITHIN ONE TRANSACTION
+===============================================================================================
+Should :
+- trigger check_admin_count() for tree membership changes : co-admin to admin
+- trigger check_admin_count() for tree membership changes : ex-admin leaves
+- accept transaction
+- update data
+*/
+
+BEGIN;
+
+/*Add customer 1 as co-admin
+FROM
+tree_membership_id      customer_id       family_tree_id         role
+1                             1                  1              admin
+3                             2                  3              admin
+
+TO
+tree_membership_id      customer_id       family_tree_id         role
+1                             1                  1               admin
+3                             2                  3               admin
+4                             1                  3              co-admin
+*/
+
+INSERT INTO tree_memberships(customer_id, family_tree_id, role)
+VALUES (1, 3, 'co-admin');
+
+/* Delete customer 3 membership in tree 3
+tree_membership_id      customer_id       family_tree_id         role
+1                             1                  1               admin
+4                             1                  3              co-admin
+*/
+
+DELETE FROM tree_memberships
+WHERE customer_id = 2 AND family_tree_id = 3;
+
+/* Promote co-admin to admin
+tree_membership_id      customer_id       family_tree_id         role
+1                             1                  1               admin
+4                             1                  3               admin
+*/
+
+UPDATE tree_memberships
+SET role = 'admin'
+WHERE customer_id = 1 AND family_tree_id = 3;
+
+COMMIT;
+
