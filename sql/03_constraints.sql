@@ -1,0 +1,51 @@
+/*=============================================================================================
+CHECK ADMIN COUNT
+===============================================================================================
+For a given tree, list every memberships and counts the rows with an admin role.
+Error if there is less or more than one. */
+
+
+CREATE OR REPLACE FUNCTION check_admin_count()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    target_tree_id BIGINT;
+    admin_count BIGINT;
+
+BEGIN
+
+    IF TG_OP = 'INSERT'
+    THEN target_tree_id = NEW.family_tree_id;
+
+    ELSIF TG_OP = 'DELETE'
+    THEN target_tree_id = OLD.family_tree_id;
+
+    ELSIF TG_OP = 'UPDATE'
+    THEN target_tree_id = OLD.family_tree_id;
+
+    END IF;
+
+     IF NOT EXISTS (
+        SELECT 1
+        FROM family_trees
+        WHERE family_tree_id = target_tree_id
+        ) THEN
+        RETURN NULL;
+    END IF;
+
+    SELECT COUNT(*)
+    INTO admin_count
+    FROM tree_memberships
+    WHERE (family_tree_id = target_tree_id AND role = 'admin');
+
+    IF admin_count = 0 THEN
+        RAISE EXCEPTION 'An administrator is required for this family tree';
+
+    ELSIF admin_count <> 1 THEN
+      RAISE EXCEPTION 'Only one administrator is required for this family tree';
+    END IF;
+
+    RETURN NULL;
+END;
+$$;
