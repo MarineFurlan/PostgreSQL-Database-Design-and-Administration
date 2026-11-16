@@ -48,6 +48,10 @@ CONSTRAINT chk_family_trees_visibility CHECK (visibility IN ('public', 'private'
 
 
 
+
+
+
+
 /*====================================================================
 TREE_MEMBERSHIPS
 =======================================================================
@@ -65,6 +69,12 @@ family_tree_id BIGINT NOT NULL REFERENCES family_trees(family_tree_id),
 role VARCHAR NOT NULL,
 CONSTRAINT chk_tree_memberships_role CHECK (role IN ('admin', 'co-admin')),
 UNIQUE(customer_id, family_tree_id));
+
+CREATE UNIQUE INDEX admin_unicity
+ON tree_memberships(family_tree_id)
+WHERE (role = 'admin');
+
+
 
 
 
