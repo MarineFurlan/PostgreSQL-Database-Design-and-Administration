@@ -49,3 +49,24 @@ BEGIN
     RETURN NULL;
 END;
 $$;
+
+/*=============================================================================================
+CHECK ADMIN COUNT TRIGGER
+===============================================================================================
+Execute check_admin_count() function when :
+- A change is done in the tree_memberships table (add, delete or update)
+- A tree is added in the family_trees table */
+
+CREATE CONSTRAINT TRIGGER membership_change
+AFTER INSERT OR UPDATE OR DELETE
+ON tree_memberships
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION check_admin_count();
+
+CREATE CONSTRAINT TRIGGER tree_creation
+AFTER INSERT
+ON family_trees
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION check_admin_count();
