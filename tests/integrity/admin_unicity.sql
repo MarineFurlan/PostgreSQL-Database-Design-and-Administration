@@ -68,12 +68,6 @@ Should create an error
 INSERT INTO tree_memberships(customer_id, family_tree_id, role)
 VALUES (2, 1, 'admin')
 RETURNING tree_membership_id;
-
-
-
-
-
-
 /*=============================================================================================
 ADD SECOND TREE WITHOUT ANY MEMBERSHIP
 ===============================================================================================
@@ -88,6 +82,32 @@ BEGIN;
 INSERT INTO family_trees(name, visibility)
 VALUES ('TestTrigger', 'private')
 RETURNING family_tree_id;
+
+COMMIT;
+
+
+
+
+
+
+/*=============================================================================================
+ADD THIRD TREE WITH AN ADMIN
+===============================================================================================
+Should :
+- trigger check_admin_count() for tree creation
+- accept transaction
+- register new tree and tree_membership
+*/
+
+BEGIN;
+
+INSERT INTO family_trees(name, visibility)
+VALUES ('TestTriggerValid', 'private')
+RETURNING family_tree_id;
+
+INSERT INTO tree_memberships(customer_id, family_tree_id, role)
+VALUES (2, 3, 'admin')
+RETURNING tree_membership_id;
 
 COMMIT;
 
