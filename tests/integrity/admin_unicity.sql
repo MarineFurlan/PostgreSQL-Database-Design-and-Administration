@@ -68,3 +68,26 @@ Should create an error
 INSERT INTO tree_memberships(customer_id, family_tree_id, role)
 VALUES (2, 1, 'admin')
 RETURNING tree_membership_id;
+
+
+
+
+
+
+/*=============================================================================================
+ADD SECOND TREE WITHOUT ANY MEMBERSHIP
+===============================================================================================
+Should :
+- trigger check_admin_count() for tree creation
+- stop tree creation
+- raise error "An administrator is required for this family tree"
+*/
+
+BEGIN;
+
+INSERT INTO family_trees(name, visibility)
+VALUES ('TestTrigger', 'private')
+RETURNING family_tree_id;
+
+COMMIT;
+
