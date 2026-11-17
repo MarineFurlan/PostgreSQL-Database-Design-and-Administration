@@ -5,3 +5,10 @@
 - Between 0 and 10 co-administrators per family tree
 - A customer can only have one membership per family tree.
 
+**Parent-child associations**
+- 1 parent and its child belong to the same family tree
+- 1 individual can't be its own child
+- 1 child has a maximum of 1 father
+- 1 child has a maximum of 1 mother
+- 1 parent can have many children
+- father/mother role is determined by the individual's gender
