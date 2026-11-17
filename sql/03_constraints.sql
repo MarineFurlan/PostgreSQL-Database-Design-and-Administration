@@ -138,3 +138,28 @@ DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW
 EXECUTE FUNCTION check_coadmin_count();
 
+
+
+
+
+/*=============================================================================================
+CHECK PARENTS COUNT
+===============================================================================================
+For a given parent-child relationship list every members of it and counts the the number of parents.
+Error if there is more than 2. */
+
+-- Check fathers count
+SELECT COUNT (*)
+FROM tree_members
+INNER JOIN tree_relationships
+ON tree_members.tree_member_id = tree_relationships.parent_tree_member_id
+WHERE (sex = 'male' and child_tree_member_id = child_id);
+
+/*--------------------------------------------------------------------------------------------
+CHECK PARENTS COUNT TRIGGER
+----------------------------------------------------------------------------------------------
+Execute check_parents_count() function when :
+- A change is done in the tree_relationships table (add, delete or update)
+- A change is done in the tree_members table (update of sex)
+*/
+
