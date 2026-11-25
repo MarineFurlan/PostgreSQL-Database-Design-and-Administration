@@ -87,7 +87,7 @@ individual_id	            BIGINT	                FK, NOT NULL
 family_tree_id	            BIGINT	                FK, NOT NULL
 first_name	                VARCHAR
 last_name	                VARCHAR
-sex	                        VARCHAR	                CHECK (male or female)
+sex	                        VARCHAR	                CHECK (male or female), NOT NULL
 date_of_birth	            DATE
 place_of_birth	            VARCHAR
 date_of_death	            DATE
@@ -122,7 +122,7 @@ TREE_RELATIONSHIPS
 tree_relationship_id	    BIGINT	                PK, automatic generation
 family_tree_id	            BIGINT	                FK, NOT NULL
 parent_tree_member_id	    BIGINT                  FK, NOT NULL, CHECK (id different from child id)
-child_tree_member_id	    BIGINT                  FK, NOT NULL
+child_tree_member_id	    BIGINT                  FK, NOT NULL, CHECK (id different from parent id)
 */
 
 
