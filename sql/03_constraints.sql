@@ -143,23 +143,99 @@ EXECUTE FUNCTION check_coadmin_count();
 
 
 /*=============================================================================================
-CHECK PARENTS COUNT
+CHECK SAME SEX PARENTS COUNT
 ===============================================================================================
-For a given parent-child relationship list every members of it and counts the the number of parents.
-Error if there is more than 2. */
+Detects if a child has 2 or more parents of the same sex.
+Error if it does. */
 
--- Check fathers count
-SELECT COUNT (*)
-FROM tree_members
-INNER JOIN tree_relationships
-ON tree_members.tree_member_id = tree_relationships.parent_tree_member_id
-WHERE (sex = 'male' and child_tree_member_id = child_id);
+
+CREATE OR REPLACE FUNCTION check_same_sex_parents()
+RETURNS TRIGGER
+AS $$
+
+DECLARE
+    target_parent_id BIGINT;
+    children_list BIGINT[];
+    same_sex_parents_count BIGINT;
+
+BEGIN
+
+    /*-------------------------------------------------
+    1. Identify the affected children (IDENTIFICATION)
+    -------------------------------------------------*/
+
+    -- If a relationship is inserted, retrieve the new child's ID
+    IF TG_OP = 'INSERT'
+        THEN target_child_id = NEW.child_tree_member_id;
+
+        -- If a relationship is updated, retrieve both the old and new child's IDs
+        ELSIF TG_OP = 'DELETE'
+        THEN target_child_id = NEW.child_tree_member_id
+             old_target_child_id = OLD.child_tree_member_id;
+
+        -- If a relationship is deleted, skip this validation.
+        ELSIF TG_OP = 'UPDATE'
+        THEN END;
+    END IF;
+
+    /*-------------------------------------------------
+    2. Analyze parent relationships (ANALYZE)
+    -------------------------------------------------*/
+    /*
+    - Retrieve all parents associated with the affected child or children.
+    - Retrieve each parent's sex.
+    - Group the parents by sex.
+    - Count the parents in each group.
+    */
+
+     IF EXISTS (
+        SELECT
+            tr.parent_tree_member_id,
+            tm.sex,
+            COUNT (*) AS same_sex_parents_count
+        FROM tree_relationships tr
+        JOIN tree_members tm
+            ON tm.tree_member_id = tr.parent_tree_member_id
+        WHERE tr.child_tree_member_id = target_child_id
+        GROUP BY tr.child_tree_member_id, tm.sex
+            HAVING COUNT(*) > 1
+    )
+
+
+    /*-------------------------------------------------
+    3. Validate the business rule (VALIDATION)
+    -------------------------------------------------*/
+    /*
+    - If any group contains more than one parent, raise an exception.
+    - Otherwise, allow the function to complete successfully.
+    */
+
+    THEN
+        RAISE EXCEPTION 'Same sex parents are not authorized';
+    END IF;
+
+    /*-------------------------------------------------
+    4. Return (RESPOND)
+    -------------------------------------------------*/
+    -- Return NULL after successful validation.
+    RETURN NULL;
+
+END;
+$$;
+
 
 /*--------------------------------------------------------------------------------------------
 CHECK PARENTS COUNT TRIGGER
 ----------------------------------------------------------------------------------------------
-Execute check_parents_count() function when :
+Execute check_same_sex_parents() function when :
 - A change is done in the tree_relationships table (add, delete or update)
 - A change is done in the tree_members table (update of sex)
 */
 
+
+CREATE CONSTRAINT TRIGGER parent_change
+AFTER INSERT OR UPDATE
+ON tree_relationships
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW
+EXECUTE FUNCTION check_same_sex_parents();
