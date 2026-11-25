@@ -148,8 +148,8 @@ TREE_MARRIAGES
   Column                     Type	                    Rules
 tree_marriage_id	        BIGINT	                PK, automatic generation
 family_tree_id	            BIGINT	                FK, NOT NULL
-husband_tree_member_id	    BIGINT                  FK, NOT NULL, CHECK sex is male
-wife_tree_member_id	        BIGINT                  FK, NOT NULL, CHECK sex is female
+husband_tree_member_id	    BIGINT                  FK, NOT NULL
+wife_tree_member_id	        BIGINT                  FK, NOT NULL
 marriage_date               DATE
 marriage_place              VARCHAR
 divorce_date                DATE
