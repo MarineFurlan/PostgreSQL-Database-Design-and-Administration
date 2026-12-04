@@ -156,5 +156,62 @@ WHERE ft.family_tree_id = 1; -- Parameter supplied by the application
 
 
 /*------------------------------------------------------------------------------
-RETRIEVE A MEMBER BY ITS NAME
+RETRIEVE A MEMBER BY ITS NAME IN A GIVEN TREE
 ------------------------------------------------------------------------------*/
+SELECT
+    tree_member_id,
+    first_name,
+    last_name,
+    sex,
+    date_of_birth,
+    date_of_death
+FROM tree_members
+WHERE family_tree_id = 1 -- Parameter supplied by the application
+  AND (
+      first_name ILIKE '%Henri%'
+      OR last_name ILIKE '%Martin%'
+  );
+
+
+
+
+/*------------------------------------------------------------------------------
+GENERATE TREE STATISTICS
+------------------------------------------------------------------------------*/
+-- 10. Generate family tree statistics
+WITH members AS (
+    SELECT
+        family_tree_id,
+        COUNT(*) AS member_count
+    FROM tree_members
+    GROUP BY family_tree_id
+),
+relationships AS (
+    SELECT
+        family_tree_id,
+        COUNT(*) AS relationship_count
+    FROM tree_relationships
+    GROUP BY family_tree_id
+),
+marriages AS (
+    SELECT
+        family_tree_id,
+        COUNT(*) AS marriage_count
+    FROM tree_marriages
+    GROUP BY family_tree_id
+)
+SELECT
+    ft.family_tree_id,
+    ft.name,
+    ft.visibility,
+    COALESCE(members.member_count, 0) AS member_count,
+    COALESCE(relationships.relationship_count, 0) AS relationship_count,
+    COALESCE(marriages.marriage_count, 0) AS marriage_count
+FROM family_trees ft
+LEFT JOIN members
+    ON ft.family_tree_id = members.family_tree_id
+LEFT JOIN relationships
+    ON ft.family_tree_id = relationships.family_tree_id
+LEFT JOIN marriages
+    ON ft.family_tree_id = marriages.family_tree_id
+ORDER BY ft.family_tree_id;
