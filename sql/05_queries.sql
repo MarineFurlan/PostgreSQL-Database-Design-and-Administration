@@ -1,5 +1,5 @@
 /*------------------------------------------------------------------------------
-RETRIEVE ALL MEMBERS OF A FAMILY TREE
+01 - RETRIEVE ALL MEMBERS OF A FAMILY TREE
 ------------------------------------------------------------------------------*/
 SELECT
     tree_member_id,
@@ -14,7 +14,7 @@ WHERE family_tree_id = 1; -- Parameter supplied by the application
 
 
 /*------------------------------------------------------------------------------
-RETRIEVE MEMBERS COUNT OF EACH TREE
+02 - RETRIEVE MEMBERS COUNT OF EACH TREE
 ------------------------------------------------------------------------------*/
 WITH mc AS (
     SELECT
@@ -37,7 +37,7 @@ ORDER BY ft.family_tree_id;
 
 
 /*------------------------------------------------------------------------------
-RETRIEVE ALL COLLABORATORS OF A FAMILY TREE
+03 - RETRIEVE ALL COLLABORATORS OF A FAMILY TREE
 ------------------------------------------------------------------------------*/
 SELECT 	tm.customer_id,
 		c.email,
@@ -51,7 +51,7 @@ WHERE tm.family_tree_id = 1; -- Parameter supplied by the application
 
 
 /*------------------------------------------------------------------------------
-LIST ALL FAMILY TREES OF A CUSTOMER
+04 - LIST ALL FAMILY TREES OF A CUSTOMER
 ------------------------------------------------------------------------------*/
 SELECT
     tm.family_tree_id,
@@ -67,7 +67,7 @@ WHERE tm.customer_id = 1; -- Parameter supplied by the application
 
 
 /*------------------------------------------------------------------------------
-RETRIEVE ALL PARENTS OF A MEMBER
+05 - RETRIEVE ALL PARENTS OF A MEMBER
 ------------------------------------------------------------------------------*/
 SELECT
     tr.parent_tree_member_id,
@@ -84,7 +84,7 @@ WHERE tr.child_tree_member_id = 1; -- Parameter supplied by the application
 
 
 /*------------------------------------------------------------------------------
-RETRIEVE ALL CHILDREN OF A MEMBER
+06 - RETRIEVE ALL CHILDREN OF A MEMBER
 ------------------------------------------------------------------------------*/
 SELECT
     tr.child_tree_member_id,
@@ -102,7 +102,7 @@ WHERE tr.parent_tree_member_id = 1; -- Parameter supplied by the application
 
 
 /*------------------------------------------------------------------------------
-RETRIEVE ALL SIBLINGS OF A MEMBER
+07 - RETRIEVE ALL SIBLINGS OF A MEMBER
 ------------------------------------------------------------------------------*/
 WITH parents AS (SELECT
     tr.parent_tree_member_id AS parent_id
@@ -130,7 +130,7 @@ FROM siblings;
 
 
 /*------------------------------------------------------------------------------
-RETRIEVE ALL MARRIAGES IN A TREE
+08 - RETRIEVE ALL MARRIAGES IN A TREE
 ------------------------------------------------------------------------------*/
 SELECT
     ft.name,
@@ -156,7 +156,7 @@ WHERE ft.family_tree_id = 1; -- Parameter supplied by the application
 
 
 /*------------------------------------------------------------------------------
-RETRIEVE A MEMBER BY ITS NAME IN A GIVEN TREE
+09 - RETRIEVE A MEMBER BY ITS NAME IN A GIVEN TREE
 ------------------------------------------------------------------------------*/
 SELECT
     tree_member_id,
@@ -176,9 +176,8 @@ WHERE family_tree_id = 1 -- Parameter supplied by the application
 
 
 /*------------------------------------------------------------------------------
-GENERATE TREE STATISTICS
+10 - GENERATE TREE STATISTICS
 ------------------------------------------------------------------------------*/
--- 10. Generate family tree statistics
 WITH members AS (
     SELECT
         family_tree_id,
