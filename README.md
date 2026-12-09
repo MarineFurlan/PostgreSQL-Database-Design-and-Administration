@@ -30,28 +30,26 @@ The laboratory was implemented and tested locally using PostgreSQL. Application 
 
 ### Technology Stack
 
-| Component | Technology |
-|---|---|
-| Database engine | PostgreSQL 18.6 |
-| Operating system | Windows 11 Pro |
-| Database administration | DBeaver Community 26.2.4 |
-| Command-line tools | PowerShell, `psql`, `pg_dump`, `pg_restore` |
-| Version control | Git |
+- PostgreSQL 18.6  
+- Windows 11 Pro  
+- DBeaver Community 26.2.4  
+- PowerShell
+
 
 ---
 
 ## 2. Objectives
 
-| Technical area | Objective |
-|---|---|
-| Database architecture | Design a relational model based on business requirements |
-| Data normalization | Apply 1NF, 2NF and 3NF principles |
-| SQL development | Implement database objects and business queries |
-| Data integrity | Enforce structural rules using native PostgreSQL constraints |
-| Performance | Analyze execution plans and evaluate index requirements |
-| Database security | Implement role-based access control and least privilege |
-| Database operations | Perform logical backups and validate restoration |
-| Documentation | Record architectural decisions, implementation and test results |
+| Technical area        | Objective                                                       |
+|-----------------------|-----------------------------------------------------------------|
+| Database architecture | Design a relational model based on business requirements        |
+| Data normalization    | Apply 1NF, 2NF and 3NF principles                               |
+| SQL development       | Implement database objects and business queries                 |
+| Data integrity        | Enforce structural rules using native PostgreSQL constraints    |
+| Performance           | Analyze execution plans and evaluate index requirements         |
+| Database security     | Implement role-based access control and least privilege         |
+| Database operations   | Perform logical backups and validate restoration                |
+| Documentation         | Record architectural decisions, implementation and test results |
 
 ---
 
@@ -61,21 +59,27 @@ The laboratory was implemented and tested locally using PostgreSQL. Application 
 The database uses a relational model organized around customer accounts, family trees and genealogical information
 and consists of seven tables.
 
-| Table | Responsibility |
-|---|---|
-| `customers` | Customer accounts and authentication-related data |
-| `family_trees` | Family tree identity and visibility |
-| `tree_memberships` | Customer participation and collaboration roles |
-| `individuals` | Global individual identities |
-| `tree_members` | Genealogical profiles specific to a family tree |
-| `tree_relationships` | Parent-child relationships |
-| `tree_marriages` | Marriage and divorce information |
+| Table                | Responsibility                                    |
+|----------------------|---------------------------------------------------|
+| `customers`          | Customer accounts and authentication-related data |
+| `family_trees`       | Family tree identity and visibility               |
+| `tree_memberships`   | Customer participation and collaboration roles    |
+| `individuals`        | Global individual identities                      |
+| `tree_members`       | Genealogical profiles specific to a family tree   |
+| `tree_relationships` | Parent-child relationships                        |
+| `tree_marriages`     | Marriage and divorce information                  |
 
 ![Logical_db_design.png](images/Logical_db_design.png)
 
-### 3.3 Key Design Decisions
+<br/>
+<br/>
 
-**Global identity and tree-specific information**
+### 3.1 Key Design Decisions
+
+<br/>
+
+<details>
+<summary><strong>Difference between individuals and members</strong></summary>
 
 On genealogy platforms, due to the customer creation of its own tree, a lot of error happens.  
 Therefore, the same person may appear in multiple family trees created by different customers.  
@@ -91,10 +95,12 @@ In the database, both profiles reference the same global identity (`individual_i
 Alice can therefore have different parents in the two trees while still being associated with the same global identity.
 
 This separation avoids duplicating global identities while preserving the ability to represent different genealogical information depending on the family tree.
+</details>
 
 ---
 
-**Difference between individuals and customers**
+<details>
+<summary><strong>Difference between individuals and customers</strong></summary>
 
 Customer accounts and genealogical individuals represent two different concepts.
 
@@ -106,9 +112,12 @@ Conversely, her grandparents can appear in the tree without having any customer 
 
 The `tree_memberships` table was introduced to keep these concepts separate. It associates customer accounts with family trees and defines their collaboration roles through `admin` and `co-admin`.  
 This design also allows one customer to collaborate on multiple trees without duplicating customer account information.
+</details>
 
 ---
-**Relationship Modeling**
+
+<details>
+<summary><strong>Relationship Modeling</strong></summary>
 
 Parent-child relationships are stored in a dedicated `tree_relationships` table rather than directly in the `tree_members` table.
 
@@ -128,10 +137,12 @@ Marriage records are stored in a separate `tree_marriages` table because they re
 For instance, if Alice marries David and later marries Michael, the database can store two separate marriage records for Alice without changing her genealogical profile.
 
 Separating these relationships keeps the model easier to extend and avoids mixing different types of genealogical associations in a single table.
+</details>
 
 ---
 
-**Normalization**
+<details>
+<summary><strong>Normalization</strong></summary>
 
 The model was developed using the principles of First, Second and Third Normal Forms (1NF, 2NF and 3NF). The objective was to reduce unnecessary duplication and ensure that each piece of information is stored in the appropriate place.
 
@@ -146,56 +157,70 @@ The separation between `individuals` and `tree_members` follows the same princip
 Finally, parent-child relationships and marriages are represented in dedicated tables instead of being stored as multiple parent names or marriage details directly inside a member's profile.
 
 These decisions help prevent update anomalies, reduce redundant data and make relationships easier to maintain through primary keys and foreign keys.
+</details>
 
-### 3.4 Database Integrity and Business Rules
+<br>
+<br>
+<br>
 
-Native PostgreSQL mechanisms are used to enforce structural integrity:
+### 3.2 Data Integrity and Business Rules
 
-- Primary keys.
-- Foreign keys.
-- Composite foreign keys.
-- Unique constraints.
-- Check constraints.
-- Not-null constraints.
-- Partial unique indexes.
+<details>
+<summary><strong>Structural integrity constraints</strong></summary>
 
-Composite foreign keys ensure that parent-child relationships and marriage records reference members of the same family tree.
+To prevent invalid or inconsistent data from being stored in the database, the following mechanisms were used :
 
-The partial unique index `admin_unicity` prevents more than one administrator from being assigned to the same tree.
 
-#### Database vs Application Responsibilities
+| Mechanism              | Purpose                                                            | Example                                                                                                                                                                                 |
+|------------------------|--------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Primary keys           | Give each record a unique identifier                               | `tree_member_id` uniquely identifies each genealogical profile.                                                                                                                         |
+| Foreign keys           | Ensure that a referenced record exists.                            | A membership cannot reference a customer who does not exist in `customers`.                                                                                                             |
+| Composite foreign keys | Check multiple columns together when validating a relationship.    | In Novera, `family_tree_id` is checked alongside `tree_member_id`. This ensures that both members involved in a parent-child relationship or a marriage belong to the same family tree. |
+| Unique constraints     | Prevent duplicate values or combinations of values.                | The same global individual cannot be associated with the same family tree more than once.                                                                                               |
+| Check constraints      | Restrict the values a column can contain.                          | `visibility` can only be `public` or `private`.                                                                                                                                         |
+| Not-null constraints   | Require a value to be provided.                                    | Every tree member must have a defined sex.                                                                                                                                              |
+| Partial unique indexes | Enforce uniqueness only for records matching a specific condition. | The `admin_unicity` index applies only to memberships where `role = 'admin'`. PostgreSQL therefore rejects a second administrator assignment for the same family tree.                  |
 
-Some business rules require cross-row validation, authorization or workflow coordination. They were deliberately left outside the database implementation.
 
-Examples include:
-
-- Guaranteeing exactly one administrator per family tree.
-- Enforcing a maximum of ten co-administrators.
-- Enforcing parent count and parent sex requirements.
-- Enforcing husband and wife sex requirements.
-- Managing administrator succession and account deletion.
-- Enforcing access rules for public and private family trees.
-- Preventing complex genealogical inconsistencies and cycles.
-
-These responsibilities are documented as requirements for a future application rather than presented as implemented database features.
+These mechanisms are evaluated by PostgreSQL when data is inserted or updated. If an operation violates a constraint, the database rejects it.
+</details>
 
 ---
+
+<details>
+<summary><strong>Application-level responsibilities</strong></summary>
+
+Some business rules require more than checking the values or references involved in a single database operation. They may depend on several records, the current state of a family tree, or a sequence of actions.
+
+These rules are not implemented through PostgreSQL constraints in this laboratory. They must be handled by the future application layer.
+
+For example:
+
+- **Administrator management:** The partial unique index prevents multiple administrators, but it does not guarantee that a tree always has one. Administrator succession and account deletion also require application logic.
+- **Collaboration limits:** Enforcing a maximum number of co-administrators requires checking the existing memberships before accepting a new one.
+- **Genealogical consistency:** Validating parent counts, parent sex, and husband/wife sex requires checking the profiles involved in each relationship.
+- **Access control:** Determining whether a customer can view or modify a public or private tree requires authorization logic based on the user's identity and membership.
+- **Genealogical consistency across relationships:** Detecting complex inconsistencies and cycles requires examining multiple relationships rather than validating a single record.
+
+This distinction is intentional: PostgreSQL enforces the structural rules defined in the database, while the future application is responsible for coordinating business rules and user actions.
+</details>
+
+---
+<br>
+<br>
+
 
 ## 4. Implementation
 
 ### 4.1 Database Construction
 
-The database was implemented locally using PostgreSQL 18.6.
-
-Database objects and SQL statements were developed and managed through DBeaver.
-
 The SQL scripts follow the execution order:
 
-| Script | Purpose |
-|---|---|
-| `01_tables.sql` | Creates the relational tables and their constraints |
-| `02_seed_data.sql` | Inserts the demonstration dataset |
-| `03_queries.sql` | Contains the business queries |
+| Script             | Purpose                                             |
+|--------------------|-----------------------------------------------------|
+| `01_tables.sql`    | Creates the relational tables and their constraints |
+| `02_seed_data.sql` | Inserts the demonstration dataset                   |
+| `03_queries.sql`   | Contains the business queries                       |
 
 The seed script is intended for an empty database.  
 Its generated identifiers and relationship references depend on the insertion order used by the script.  
@@ -207,7 +232,7 @@ This is the visual structure of the three family trees containing data :
 
 ### 4.2 SQL Query Development
 
-Ten business queries were developed and executed to demonstrate common genealogy platform operations:
+ [Ten business queries](sql/03_queries.sql) were developed and executed to demonstrate common genealogy platform operations:
 
 1. Retrieve all members of a family tree.
 2. Count members in each family tree.
@@ -226,7 +251,6 @@ The queries use joins, common table expressions, aggregation, filtering, `ILIKE`
 
 ## 5. Technical Engineering
 
-This section presents the security, performance and operational decisions made during the laboratory.
 
 ### 5.1 Security Architecture
 
@@ -234,13 +258,13 @@ The database security model follows the principle of least privilege and separat
 
 A two-layer role model was implemented:
 
-| Role | LOGIN | Purpose |
-|---|---|---|
-| `postgres` | Yes | Technical database administration |
-| `novera_app_read` | No | Read-only functional permissions |
-| `novera_app_write` | No | Read and write functional permissions |
-| `novera_test_read` | Yes | Read-only test identity |
-| `novera_test_write` | Yes | Read/write test identity |
+| Role                | LOGIN | Purpose                               |
+|---------------------|-------|---------------------------------------|
+| `postgres`          | Yes   | Technical database administration     |
+| `novera_app_read`   | No    | Read-only functional permissions      |
+| `novera_app_write`  | No    | Read and write functional permissions |
+| `novera_test_read`  | Yes   | Read-only test identity               |
+| `novera_test_write` | Yes   | Read/write test identity              |
 
 Functional roles centralize permissions. Login accounts inherit privileges from their assigned role.
 
@@ -287,14 +311,14 @@ A logical backup and restoration procedure was implemented and tested using Post
 
 **Backup configuration:**
 
-| Property | Value |
-|---|---|
-| Database | `novera` |
-| PostgreSQL version | 18.6 |
-| Backup format | Custom |
-| Utility | `pg_dump` |
-| Archive | `novera_2026-12-09.backup` |
-| Archive size | 23,326 bytes |
+| Property           | Value                      |
+|--------------------|----------------------------|
+| Database           | `novera`                   |
+| PostgreSQL version | 18.6                       |
+| Backup format      | Custom                     |
+| Utility            | `pg_dump`                  |
+| Archive            | `novera_2026-12-09.backup` |
+| Archive size       | 23,326 bytes               |
 
 The archive was inspected using `pg_restore --list` before being restored into a separate database named `novera_restore_test`.
 
@@ -312,24 +336,24 @@ The database implementation was validated through SQL execution, integrity testi
 
 The demonstration dataset contained the following records:
 
-| Table | Verified records |
-|---|---:|
-| `customers` | 6 |
-| `family_trees` | 4 |
-| `tree_memberships` | 8 |
-| `individuals` | 24 |
-| `tree_members` | 28 |
-| `tree_relationships` | 30 |
-| `tree_marriages` | 9 |
-| **Total** | **109** |
+| Table                | Verified records |
+|----------------------|-----------------:|
+| `customers`          |                6 |
+| `family_trees`       |                4 |
+| `tree_memberships`   |                8 |
+| `individuals`        |               24 |
+| `tree_members`       |               28 |
+| `tree_relationships` |               30 |
+| `tree_marriages`     |                9 |
+| **Total**            |          **109** |
 
 ### 6.2 Functional and Integrity Tests
 
-| Test | Result |
-|---|---|
-| Execution of the ten business queries | Passed |
+| Test                                                  | Result |
+|-------------------------------------------------------|--------|
+| Execution of the ten business queries                 | Passed |
 | Prevention of a second administrator on the same tree | Passed |
-| Transaction rollback after the integrity test | Passed |
+| Transaction rollback after the integrity test         | Passed |
 
 The `admin_unicity` test runs inside a transaction and ends with a rollback, preventing test data from remaining in the database.
 
@@ -337,13 +361,13 @@ The `admin_unicity` test runs inside a transaction and ends with a rollback, pre
 
 Tests were performed using separate PostgreSQL connections.
 
-| Operation | Read-only account | Read/write account |
-|---|---|---|
-| SELECT | Allowed | Allowed |
-| INSERT | Denied | Allowed |
-| UPDATE | Denied | Allowed |
-| DELETE | Denied | Allowed |
-| CREATE TABLE in `public` | Denied | Denied |
+| Operation                | Read-only account | Read/write account |
+|--------------------------|-------------------|--------------------|
+| SELECT                   | Allowed           | Allowed            |
+| INSERT                   | Denied            | Allowed            |
+| UPDATE                   | Denied            | Allowed            |
+| DELETE                   | Denied            | Allowed            |
+| CREATE TABLE in `public` | Denied            | Denied             |
 
 All executed permission tests produced the expected results.
 
@@ -353,12 +377,12 @@ The write account successfully inserted a customer, updated the record and delet
 
 The backup was restored into `novera_restore_test`.
 
-| Validation | Result |
-|---|---|
-| Restoration completed without errors | Passed |
-| Record counts matched the original database | Passed |
-| `admin_unicity` index restored | Passed |
-| Eight foreign keys restored | Passed |
+| Validation                                    | Result |
+|-----------------------------------------------|--------|
+| Restoration completed without errors          | Passed |
+| Record counts matched the original database   | Passed |
+| `admin_unicity` index restored                | Passed |
+| Eight foreign keys restored                   | Passed |
 | Existing business query executed successfully | Passed |
 
 The restored database returned the expected customer memberships for the tested family tree.
@@ -390,12 +414,12 @@ The initial index configuration was restored. The results demonstrate query plan
     └── admin_unicity.sql
 ```
 
-| Directory | Purpose |
-|---|---|
-| `sql/` | Database structure, demonstration data and business queries |
-| `tests/` | SQL integrity test |
-| `docs/` | Detailed data model, security and operations documentation |
-| `backups/` | Tested PostgreSQL logical backup |
+| Directory  | Purpose                                                     |
+|------------|-------------------------------------------------------------|
+| `sql/`     | Database structure, demonstration data and business queries |
+| `tests/`   | SQL integrity test                                          |
+| `docs/`    | Detailed data model, security and operations documentation  |
+| `backups/` | Tested PostgreSQL logical backup                            |
 
 ---
 
