@@ -131,11 +131,11 @@ Select-Object Name, Length, LastWriteTime
 
 Observed result:
 
-| Property | Value |
-|---|---|
-| File | `novera_2026-12-09.backup` |
-| Size | 23,326 bytes |
-| Creation date | December 9, 2026 |
+| Property      | Value |
+|---------------|---|
+| File          | `novera_2026-12-09.backup` |
+| Size          | 23,326 bytes |
+| Last modified | December 9, 2026 |
 
 The archive was also inspected using:
 
