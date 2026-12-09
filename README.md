@@ -1,9 +1,7 @@
-# Novera — PostgreSQL Database Architecture Lab
+# Local relational database architecture
 
-**Domain:** Database Engineering / SQL / DevSecOps  
-**Difficulty:** Intermediate  
 **Status:** 🟢 Completed  
-**Environment:** Local development environment — Windows 11 Pro
+
 
 ---
 
@@ -30,11 +28,7 @@
 
 This project documents the design, implementation and administration of a relational database for **Novera**, a fictional genealogy platform.
 
-The database is designed to manage customer accounts, family trees, genealogical individuals, parent-child relationships, marriages and collaboration between users.
-
-The laboratory focuses on relational database architecture and PostgreSQL administration. It covers data modeling, normalization, SQL development, integrity constraints, query performance, role-based access control, and backup and restoration procedures.
-
-The project was implemented and validated in a local environment using PostgreSQL. No application layer was developed: complex business rules and application-level authorization are documented as responsibilities of a future application.
+The lab covers data modeling, normalization, SQL development, integrity constraints, query performance, role-based access control, and backup and restoration procedures.
 
 ### Environment
 
@@ -42,8 +36,6 @@ The project was implemented and validated in a local environment using PostgreSQ
 - Windows 11 Pro
 - DBeaver Community 26.2.4
 - PowerShell
-- PostgreSQL command-line utilities (`psql`, `pg_dump`, `pg_restore`)
-- Git
 
 ---
 
@@ -60,40 +52,23 @@ The project was implemented and validated in a local environment using PostgreSQ
 | Database administration | Performing logical backups and restoration tests |
 | Technical documentation | Documenting architecture, implementation choices, tests and limitations |
 
+The project was implemented and validated in a local environment using PostgreSQL. 
+
+No application layer was developed: complex business rules and application-level authorization are documented as responsibilities of a future application.
+
 ---
 
 ## 3. Architecture Overview
 
-Novera uses a relational database architecture implemented with PostgreSQL 18.6.
-
 The database contains seven application tables organized around customer accounts, family trees and tree-specific genealogical information.
 
-PostgreSQL is installed as a native Windows service. DBeaver is used for database administration and SQL development, while PowerShell and PostgreSQL command-line utilities are used for backup and restoration operations.
+PostgreSQL is installed as a native Windows service.  
+DBeaver is used for database administration and SQL development  
+PowerShell and PostgreSQL command-line utilities are used for backup and restoration operations.
 
 ### Logical Architecture
 
-```text
-                    NOVERA
-              Genealogy Platform
-                       |
-                       |
-             Future Application Layer
-          (Outside the scope of this lab)
-                       |
-                       |
-                PostgreSQL 18.6
-                       |
-       +---------------+---------------+
-       |               |               |
-   Customers       Family Trees    Individuals
-                       |
-                Tree Memberships
-                       |
-                Tree Members
-                  /         \
-                 /           \
-       Relationships       Marriages
-```
+![Logical_design_novera.png](../images/Logical_design_novera.png)
 
 ### Main Database Components
 
