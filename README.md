@@ -57,15 +57,9 @@ The laboratory was implemented and tested locally using PostgreSQL. Application 
 
 ## 3. Architecture and Data Model
 
-### 3.1 Logical Architecture
 
-The database uses a relational model organized around customer accounts, family trees and genealogical information.
-
-![Logical_design_novera.png](images/Logical_design_novera.png)
-
-### 3.2 Relational Model
-
-The database consists of seven tables:
+The database uses a relational model organized around customer accounts, family trees and genealogical information
+and consists of seven tables.
 
 | Table | Responsibility |
 |---|---|
@@ -77,25 +71,81 @@ The database consists of seven tables:
 | `tree_relationships` | Parent-child relationships |
 | `tree_marriages` | Marriage and divorce information |
 
+![Logical_db_design.png](images/Logical_db_design.png)
+
 ### 3.3 Key Design Decisions
 
 **Global identity and tree-specific information**
 
-The `individuals` and `tree_members` tables are separated to distinguish a person's global identity from their genealogical information within a particular tree.
+On genealogy platforms, due to the customer creation of its own tree, a lot of error happens.  
+Therefore, the same person may appear in multiple family trees created by different customers.  
+Without a clear separation between global identities and tree-specific information, the database could store the same person as several unrelated individuals.
 
-This allows the same individual to appear in multiple family trees with different tree-specific information.
+To avoid this, the `individuals` and `tree_members` tables serve two distinct purposes:
 
-**Membership and collaboration**
+- `individuals` represents a person's global identity within Novera.
+- `tree_members` stores that person's genealogical profile within a specific family tree.
 
-The `tree_memberships` table separates customer accounts from genealogical profiles. It defines participation in a family tree through the `admin` and `co-admin` roles.
+For instance, Alice Martin appears in both the Martin family tree and the Bernard family tree.  
+In the database, both profiles reference the same global identity (`individual_id = 5`), but each has its own `tree_member_id` and its own genealogical relationships.  
+Alice can therefore have different parents in the two trees while still being associated with the same global identity.
 
-**Relationship modeling**
+This separation avoids duplicating global identities while preserving the ability to represent different genealogical information depending on the family tree.
 
-Parent-child relationships and marriages are stored separately. Sibling relationships are inferred through shared parents rather than stored as independent records.
+---
+
+**Difference between individuals and customers**
+
+Customer accounts and genealogical individuals represent two different concepts.
+
+A customer is someone who uses the Novera platform, whereas an individual is a person referenced in a family tree.  
+A customer does not necessarily have to appear in any family tree, and an individual represented in a tree does not necessarily have a Novera account.
+
+Keeping Alice as example, she can be a customer who manages the Martin family tree without being represented as a genealogical member in that tree.  
+Conversely, her grandparents can appear in the tree without having any customer account.
+
+The `tree_memberships` table was introduced to keep these concepts separate. It associates customer accounts with family trees and defines their collaboration roles through `admin` and `co-admin`.  
+This design also allows one customer to collaborate on multiple trees without duplicating customer account information.
+
+---
+**Relationship Modeling**
+
+Parent-child relationships are stored in a dedicated `tree_relationships` table rather than directly in the `tree_members` table.
+
+One reason is that genealogical relationships are not simple attributes of an individual: a person can have multiple children, while a child can have up to two parents under the Novera business rules.
+
+For instance, if John and Mary are the parents of Alice and Bob, the database stores four parent-child associations:
+
+- John → Alice
+- Mary → Alice
+- John → Bob
+- Mary → Bob
+
+This representation allows a parent to be associated with multiple children without adding a separate column for every possible child or parent.  
+It also makes it possible to retrieve siblings by finding other children who share at least one parent. Sibling relationships do not need to be stored separately because they can be derived from the parent-child associations.
+
+Marriage records are stored in a separate `tree_marriages` table because they represent a different type of relationship and contain their own attributes, such as marriage date, marriage place and divorce date.  
+For instance, if Alice marries David and later marries Michael, the database can store two separate marriage records for Alice without changing her genealogical profile.
+
+Separating these relationships keeps the model easier to extend and avoids mixing different types of genealogical associations in a single table.
+
+---
 
 **Normalization**
 
-The model was developed using 1NF, 2NF and 3NF principles to reduce unnecessary duplication and maintain consistent data dependencies.
+The model was developed using the principles of First, Second and Third Normal Forms (1NF, 2NF and 3NF). The objective was to reduce unnecessary duplication and ensure that each piece of information is stored in the appropriate place.
+
+For instance, customer email addresses are stored in `customers`, not repeated in every family tree membership.  
+If a customer changes their email address, it only needs to be updated in one place.
+
+Similarly, family tree names are stored in `family_trees`, while `tree_memberships` only references the corresponding `family_tree_id`.  
+This avoids repeating tree information for every collaborator.
+
+The separation between `individuals` and `tree_members` follows the same principle: global identity is stored once, while tree-specific genealogical information is stored in the corresponding profile.
+
+Finally, parent-child relationships and marriages are represented in dedicated tables instead of being stored as multiple parent names or marriage details directly inside a member's profile.
+
+These decisions help prevent update anomalies, reduce redundant data and make relationships easier to maintain through primary keys and foreign keys.
 
 ### 3.4 Database Integrity and Business Rules
 
@@ -147,7 +197,13 @@ The SQL scripts follow the execution order:
 | `02_seed_data.sql` | Inserts the demonstration dataset |
 | `03_queries.sql` | Contains the business queries |
 
-The seed script is intended for an empty database. Its generated identifiers and relationship references depend on the insertion order used by the script.
+The seed script is intended for an empty database.  
+Its generated identifiers and relationship references depend on the insertion order used by the script.  
+This is the visual structure of the three family trees containing data :
+
+[`Familytree_Bernard.png`](images/Familytree_Bernard.png)  
+[`Familytree_Extended.png`](images/Familytree_Extended.png)  
+[`Familytree_Martin.png`](images/Familytree_Martin.png)
 
 ### 4.2 SQL Query Development
 
