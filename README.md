@@ -1,7 +1,6 @@
-# Local relational database architecture
+# Relational database design and administration
 
-**Status:** 🟢 Completed  
-
+**Status:** 🟢 Completed
 
 ---
 
@@ -9,114 +8,98 @@
 
 - [1. Introduction](#1-introduction)
 - [2. Objectives](#2-objectives)
-- [3. Architecture Overview](#3-architecture-overview)
-- [4. Data Model and Design Decisions](#4-data-model-and-design-decisions)
-- [5. Implemented Features](#5-implemented-features)
-- [6. Deployment and Configuration](#6-deployment-and-configuration)
-- [7. Validation Results](#7-validation-results)
-- [8. Security Architecture](#8-security-architecture)
-- [9. Performance Analysis](#9-performance-analysis)
-- [10. Backup and Restore](#10-backup-and-restore)
-- [11. Repository Structure](#11-repository-structure)
-- [12. Limitations and Future Improvements](#12-limitations-and-future-improvements)
-- [13. Skills Demonstrated](#13-skills-demonstrated)
-- [14. References](#14-references)
+- [3. Architecture and Data Model](#3-architecture-and-data-model)
+- [4. Implementation](#4-implementation)
+- [5. Technical Engineering](#5-technical-engineering)
+- [6. Validation Results](#6-validation-results)
+- [7. Repository Structure](#7-repository-structure)
+- [8. Limitations and Future Improvements](#8-limitations-and-future-improvements)
+- [9. References](#9-references)
 
 ---
 
 ## 1. Introduction
 
-This project documents the design, implementation and administration of a relational database for **Novera**, a fictional genealogy platform.
+Novera is a fictional genealogy platform used as the foundation for this PostgreSQL database architecture laboratory.
 
-The lab covers data modeling, normalization, SQL development, integrity constraints, query performance, role-based access control, and backup and restoration procedures.
+The project focuses on designing and implementing a relational database capable of managing customer accounts, family trees, genealogical profiles, parent-child relationships, marriages and user collaboration.
 
-### Environment
+The objective was to build a consistent and maintainable database architecture while exploring key database engineering practices: relational modeling, normalization, SQL development, integrity constraints, performance analysis, access control, and database recovery.
 
-- PostgreSQL 18.6
-- Windows 11 Pro
-- DBeaver Community 26.2.4
-- PowerShell
+The laboratory was implemented and tested locally using PostgreSQL. Application development and application-level business workflows were deliberately excluded from its scope.
+
+### Technology Stack
+
+| Component | Technology |
+|---|---|
+| Database engine | PostgreSQL 18.6 |
+| Operating system | Windows 11 Pro |
+| Database administration | DBeaver Community 26.2.4 |
+| Command-line tools | PowerShell, `psql`, `pg_dump`, `pg_restore` |
+| Version control | Git |
 
 ---
 
 ## 2. Objectives
 
-| Professional skill | What this lab demonstrates |
+| Technical area | Objective |
 |---|---|
-| Relational database design | Modeling entities, relationships, keys and constraints |
-| Database normalization | Applying 1NF, 2NF and 3NF principles |
-| SQL development | Creating tables, inserting data and writing business queries |
-| Data integrity | Implementing primary keys, foreign keys, unique constraints and checks |
-| PostgreSQL performance | Reading execution plans and evaluating index requirements |
-| Database security | Designing functional roles and applying least privilege |
-| Database administration | Performing logical backups and restoration tests |
-| Technical documentation | Documenting architecture, implementation choices, tests and limitations |
-
-The project was implemented and validated in a local environment using PostgreSQL. 
-
-No application layer was developed: complex business rules and application-level authorization are documented as responsibilities of a future application.
+| Database architecture | Design a relational model based on business requirements |
+| Data normalization | Apply 1NF, 2NF and 3NF principles |
+| SQL development | Implement database objects and business queries |
+| Data integrity | Enforce structural rules using native PostgreSQL constraints |
+| Performance | Analyze execution plans and evaluate index requirements |
+| Database security | Implement role-based access control and least privilege |
+| Database operations | Perform logical backups and validate restoration |
+| Documentation | Record architectural decisions, implementation and test results |
 
 ---
 
-## 3. Architecture Overview
+## 3. Architecture and Data Model
 
-The database contains seven application tables organized around customer accounts, family trees and tree-specific genealogical information.
+### 3.1 Logical Architecture
 
-PostgreSQL is installed as a native Windows service.  
-DBeaver is used for database administration and SQL development  
-PowerShell and PostgreSQL command-line utilities are used for backup and restoration operations.
+The database uses a relational model organized around customer accounts, family trees and genealogical information.
 
-### Logical Architecture
+![Logical_design_novera.png](images/Logical_design_novera.png)
 
-![Logical_design_novera.png](../images/Logical_design_novera.png)
-
-### Main Database Components
-
-| Component | Tables | Responsibility |
-|---|---|---|
-| Customer management | `customers` | Customer accounts and authentication-related data |
-| Family tree management | `family_trees` | Tree identity and visibility |
-| Collaboration | `tree_memberships` | Customer participation and roles |
-| Global identity | `individuals` | Global identity references |
-| Genealogical profiles | `tree_members` | Tree-specific information about individuals |
-| Parent-child relationships | `tree_relationships` | Genealogical parent-child associations |
-| Marriages | `tree_marriages` | Marriage and divorce information |
-
-The model separates global individual identity from genealogical information specific to a family tree. This allows the same individual to appear in multiple trees with different tree-specific information.
-
----
-
-## 4. Data Model and Design Decisions
-
-### 4.1 Relational Model
+### 3.2 Relational Model
 
 The database consists of seven tables:
 
-- `customers`
-- `individuals`
-- `family_trees`
-- `tree_memberships`
-- `tree_members`
-- `tree_relationships`
-- `tree_marriages`
+| Table | Responsibility |
+|---|---|
+| `customers` | Customer accounts and authentication-related data |
+| `family_trees` | Family tree identity and visibility |
+| `tree_memberships` | Customer participation and collaboration roles |
+| `individuals` | Global individual identities |
+| `tree_members` | Genealogical profiles specific to a family tree |
+| `tree_relationships` | Parent-child relationships |
+| `tree_marriages` | Marriage and divorce information |
 
-Primary keys identify records. Foreign keys maintain referential integrity, while composite foreign keys ensure that genealogical relationships remain within the same family tree.
+### 3.3 Key Design Decisions
 
-### 4.2 Normalization
+**Global identity and tree-specific information**
 
-The data model was developed using the three first normal forms:
+The `individuals` and `tree_members` tables are separated to distinguish a person's global identity from their genealogical information within a particular tree.
 
-- **1NF:** Attributes contain atomic values and records are uniquely identifiable.
-- **2NF:** Non-key attributes depend on the complete candidate key.
-- **3NF:** Non-key attributes depend on keys rather than on other non-key attributes.
+This allows the same individual to appear in multiple family trees with different tree-specific information.
 
-A key design decision was to separate global identities (`individuals`) from tree-specific profiles (`tree_members`).
+**Membership and collaboration**
 
-This prevents genealogical facts from being duplicated in the global identity table and allows the same person to have different information in different family trees.
+The `tree_memberships` table separates customer accounts from genealogical profiles. It defines participation in a family tree through the `admin` and `co-admin` roles.
 
-### 4.3 Integrity Constraints
+**Relationship modeling**
 
-The database uses native PostgreSQL mechanisms:
+Parent-child relationships and marriages are stored separately. Sibling relationships are inferred through shared parents rather than stored as independent records.
+
+**Normalization**
+
+The model was developed using 1NF, 2NF and 3NF principles to reduce unnecessary duplication and maintain consistent data dependencies.
+
+### 3.4 Database Integrity and Business Rules
+
+Native PostgreSQL mechanisms are used to enforce structural integrity:
 
 - Primary keys.
 - Foreign keys.
@@ -126,50 +109,49 @@ The database uses native PostgreSQL mechanisms:
 - Not-null constraints.
 - Partial unique indexes.
 
-For example, the partial unique index `admin_unicity` prevents more than one administrator from being assigned to the same family tree.
+Composite foreign keys ensure that parent-child relationships and marriage records reference members of the same family tree.
 
-### 4.4 Business Rules and Application Responsibilities
+The partial unique index `admin_unicity` prevents more than one administrator from being assigned to the same tree.
 
-Not every business rule can be enforced through the selected database constraints.
+#### Database vs Application Responsibilities
 
-The following rules remain application-level responsibilities:
+Some business rules require cross-row validation, authorization or workflow coordination. They were deliberately left outside the database implementation.
+
+Examples include:
 
 - Guaranteeing exactly one administrator per family tree.
 - Enforcing a maximum of ten co-administrators.
 - Enforcing parent count and parent sex requirements.
 - Enforcing husband and wife sex requirements.
 - Managing administrator succession and account deletion.
-- Enforcing public and private family tree access.
+- Enforcing access rules for public and private family trees.
 - Preventing complex genealogical inconsistencies and cycles.
 
-This separation is intentional. The laboratory focuses on relational architecture and native SQL integrity mechanisms rather than implementing application workflows.
+These responsibilities are documented as requirements for a future application rather than presented as implemented database features.
 
 ---
 
-## 5. Implemented Features
+## 4. Implementation
 
-### Database Structure
+### 4.1 Database Construction
 
-- Seven relational tables created.
-- Primary and foreign keys configured.
-- Composite foreign keys used to enforce same-tree relationships.
-- Unique and check constraints implemented.
-- Partial unique index created to prevent multiple administrators per tree.
+The database was implemented locally using PostgreSQL 18.6.
 
-### Data Initialization
+Database objects and SQL statements were developed and managed through DBeaver.
 
-- Demonstration dataset inserted.
-- Six customer accounts.
-- Four family trees.
-- Eight tree memberships.
-- Twenty-four global individuals.
-- Twenty-eight tree-specific members.
-- Thirty parent-child relationships.
-- Nine marriage records.
+The SQL scripts follow the execution order:
 
-### SQL Query Development
+| Script | Purpose |
+|---|---|
+| `01_tables.sql` | Creates the relational tables and their constraints |
+| `02_seed_data.sql` | Inserts the demonstration dataset |
+| `03_queries.sql` | Contains the business queries |
 
-Ten SQL queries were developed and executed to demonstrate common genealogy platform operations:
+The seed script is intended for an empty database. Its generated identifiers and relationship references depend on the insertion order used by the script.
+
+### 4.2 SQL Query Development
+
+Ten business queries were developed and executed to demonstrate common genealogy platform operations:
 
 1. Retrieve all members of a family tree.
 2. Count members in each family tree.
@@ -182,133 +164,19 @@ Ten SQL queries were developed and executed to demonstrate common genealogy plat
 9. Search for a member by name within a tree.
 10. Generate statistics for each family tree.
 
-### PostgreSQL Administration
-
-- Index inventory and execution plan analysis.
-- Functional role-based access control.
-- Logical backup using `pg_dump`.
-- Archive inspection using `pg_restore`.
-- Database restoration and validation.
+The queries use joins, common table expressions, aggregation, filtering, `ILIKE`, `DISTINCT`, and `COALESCE`.
 
 ---
 
-## 6. Deployment and Configuration
+## 5. Technical Engineering
 
-The database was implemented locally using PostgreSQL 18.6 and DBeaver Community.
+This section presents the security, performance and operational decisions made during the laboratory.
 
-### Database Creation
+### 5.1 Security Architecture
 
-The PostgreSQL database was created and configured through DBeaver.
+The database security model follows the principle of least privilege and separates technical administration from application access.
 
-The SQL scripts are organized in execution order:
-
-1. `sql/01_tables.sql` — Creates the seven tables and their constraints.
-2. `sql/02_seed_data.sql` — Inserts the demonstration dataset.
-3. `sql/03_queries.sql` — Contains the ten business queries.
-
-The seed script is intended for an empty database. Its generated identifiers and relationship references depend on the insertion order used by the script.
-
-### Security Configuration
-
-Database roles and permissions were configured through the DBeaver interface.
-
-The architecture uses two functional roles:
-
-- `novera_app_read` — Read-only access.
-- `novera_app_write` — Read and write access.
-
-Two separate login accounts were used to validate the permissions:
-
-- `novera_test_read`
-- `novera_test_write`
-
-The complete security configuration is documented in [`docs/security.md`](docs/security.md).
-
-### Administration Tools
-
-PostgreSQL command-line utilities were used for backup and restoration:
-
-- `pg_dump`
-- `pg_restore`
-
-The backup and restoration procedures are documented in [`docs/operations.md`](docs/operations.md).
-
----
-
-## 7. Validation Results
-
-The database was validated through SQL execution, permission tests, performance analysis and a complete backup restoration test.
-
-### 7.1 Database Integrity
-
-The seven tables were created successfully and the demonstration dataset was inserted.
-
-The following record counts were verified:
-
-| Table | Records |
-|---|---:|
-| `customers` | 6 |
-| `family_trees` | 4 |
-| `tree_memberships` | 8 |
-| `individuals` | 24 |
-| `tree_members` | 28 |
-| `tree_relationships` | 30 |
-| `tree_marriages` | 9 |
-| **Total** | **109** |
-
-### 7.2 SQL Queries
-
-All ten business queries were executed and verified in DBeaver.
-
-They cover data retrieval, joins, aggregation, hierarchical relationships, sibling inference, search and tree statistics.
-
-### 7.3 Integrity Test
-
-The `tests/admin_unicity.sql` script validates the partial unique index `admin_unicity`.
-
-The test attempts to assign a second administrator to the same family tree. The conflicting insertion is ignored, and the final administrator count remains equal to one.
-
-The test runs inside a transaction and ends with a rollback, preventing test data from remaining in the database.
-
-### 7.4 Security Tests
-
-Two separate login accounts were used to validate the permission model.
-
-| Test | Read-only account | Read/write account |
-|---|---|---|
-| SELECT | Allowed | Allowed |
-| INSERT | Denied | Allowed |
-| UPDATE | Denied | Allowed |
-| DELETE | Denied | Allowed |
-| CREATE TABLE in `public` | Denied | Denied |
-
-The tests produced the expected results.
-
-The write account successfully inserted a customer, updated the record and deleted it. The read-only account was denied write operations.
-
-### 7.5 Backup and Restoration
-
-A Custom-format logical backup was created using `pg_dump`.
-
-The archive was inspected and restored into a separate database named `novera_restore_test`.
-
-The restored database passed the following checks:
-
-- All seven application tables were present.
-- All 109 records were restored.
-- The `admin_unicity` partial unique index was present.
-- All eight foreign key constraints were present.
-- An existing business query returned the expected customer memberships.
-
-The restoration completed without errors.
-
----
-
-## 8. Security Architecture
-
-The security model follows the principle of least privilege and separates technical administration from application access.
-
-### Role Separation
+A two-layer role model was implemented:
 
 | Role | LOGIN | Purpose |
 |---|---|---|
@@ -318,43 +186,31 @@ The security model follows the principle of least privilege and separates techni
 | `novera_test_read` | Yes | Read-only test identity |
 | `novera_test_write` | Yes | Read/write test identity |
 
-Functional roles centralize permissions. Login accounts inherit the permissions of their assigned functional role.
+Functional roles centralize permissions. Login accounts inherit privileges from their assigned role.
 
-### Implemented Security Measures
+**Implemented permissions:**
 
-- Separate technical administration and application access.
-- Centralized permissions through functional roles.
-- Read-only and read/write permission separation.
-- `USAGE` granted on the `public` schema.
-- No `CREATE` privilege granted to application roles.
-- No unnecessary direct sequence privileges granted.
-- Test account passwords excluded from the repository.
+- `USAGE` on the `public` schema.
+- `SELECT` for the read-only role.
+- `SELECT`, `INSERT`, `UPDATE` and `DELETE` for the read/write role.
+- No `CREATE` privilege on the `public` schema.
+- No additional direct privileges on identity sequences.
 
-### Security Scope and Limitations
+Role configuration was performed through DBeaver.
 
-The database permission model does not implement application-level authorization.
+Detailed configuration and test results are available in [`docs/security.md`](docs/security.md).
 
-In particular, public and private tree visibility, collaborator-specific access and administrator workflows remain responsibilities of the future application.
-
-No row-level security policies have been configured.
-
----
-
-## 9. Performance Analysis
+### 5.2 Performance and Index Analysis
 
 PostgreSQL execution plans were examined using `EXPLAIN` and `EXPLAIN ANALYZE`.
 
-The analysis focused on understanding:
+The analysis focused on:
 
 - Sequential scans and index scans.
-- Estimated versus actual row counts.
+- Estimated and actual row counts.
 - Join strategies.
-- Index usage.
-- The impact of table size on query planning.
-
-### Index Evaluation
-
-The existing primary key, unique constraint and partial unique index structures were inventoried.
+- Existing index structures.
+- The relationship between table size and query planning.
 
 Two additional index candidates were evaluated:
 
@@ -365,59 +221,101 @@ Both were temporarily created to compare execution plans and timings. Neither pr
 
 The original index configuration was restored.
 
-### Performance Findings
+**Key finding:** additional indexes should be justified by actual query patterns, data volume and execution plans. Adding indexes systematically can introduce storage and write-maintenance overhead without improving performance.
 
-The current dataset is intentionally small. PostgreSQL often favors sequential scans because reading the complete table is inexpensive.
+No large-scale benchmark was performed.
 
-Additional indexes may become relevant as data volume and query patterns evolve. Their introduction should be justified through execution plans and measurable workload requirements rather than applied systematically.
+### 5.3 Backup and Recovery
 
-No large-scale benchmark was performed, and no production performance guarantees are claimed.
+A logical backup and restoration procedure was implemented and tested using PostgreSQL command-line utilities.
 
----
-
-## 10. Backup and Restore
-
-A logical backup and restoration procedure was implemented and tested.
-
-### Backup Configuration
+**Backup configuration:**
 
 | Property | Value |
 |---|---|
 | Database | `novera` |
 | PostgreSQL version | 18.6 |
 | Backup format | Custom |
-| Backup utility | `pg_dump` |
-| Restore utility | `pg_restore` |
+| Utility | `pg_dump` |
 | Archive | `novera_2026-12-09.backup` |
 | Archive size | 23,326 bytes |
 
-The backup was created using the technical administrator account.
+The archive was inspected using `pg_restore --list` before being restored into a separate database named `novera_restore_test`.
 
-The archive was inspected using `pg_restore --list` before restoration.
+The original database was therefore preserved during restoration testing.
 
-### Restoration Validation
-
-The backup was restored into `novera_restore_test`, preserving the original database.
-
-Data counts, foreign keys, the partial unique index and a functional business query were checked after restoration.
-
-### Operational Limitations
-
-The current implementation provides a validated manual logical backup and restoration procedure.
-
-The following capabilities have not been implemented:
-
-- Scheduled backups.
-- Automated backup retention and rotation.
-- Global PostgreSQL role and tablespace backup.
-- Continuous WAL archiving.
-- Point-in-Time Recovery (PITR).
-
-These remain potential improvements for a more advanced operational environment.
+The complete procedures, commands and operational limitations are documented in [`docs/operations.md`](docs/operations.md).
 
 ---
 
-## 11. Repository Structure
+## 6. Validation Results
+
+The database implementation was validated through SQL execution, integrity testing, permission testing, performance analysis and backup restoration.
+
+### 6.1 Dataset Verification
+
+The demonstration dataset contained the following records:
+
+| Table | Verified records |
+|---|---:|
+| `customers` | 6 |
+| `family_trees` | 4 |
+| `tree_memberships` | 8 |
+| `individuals` | 24 |
+| `tree_members` | 28 |
+| `tree_relationships` | 30 |
+| `tree_marriages` | 9 |
+| **Total** | **109** |
+
+### 6.2 Functional and Integrity Tests
+
+| Test | Result |
+|---|---|
+| Execution of the ten business queries | Passed |
+| Prevention of a second administrator on the same tree | Passed |
+| Transaction rollback after the integrity test | Passed |
+
+The `admin_unicity` test runs inside a transaction and ends with a rollback, preventing test data from remaining in the database.
+
+### 6.3 Permission Tests
+
+Tests were performed using separate PostgreSQL connections.
+
+| Operation | Read-only account | Read/write account |
+|---|---|---|
+| SELECT | Allowed | Allowed |
+| INSERT | Denied | Allowed |
+| UPDATE | Denied | Allowed |
+| DELETE | Denied | Allowed |
+| CREATE TABLE in `public` | Denied | Denied |
+
+All executed permission tests produced the expected results.
+
+The write account successfully inserted a customer, updated the record and deleted it. The read-only account was denied write operations.
+
+### 6.4 Restoration Tests
+
+The backup was restored into `novera_restore_test`.
+
+| Validation | Result |
+|---|---|
+| Restoration completed without errors | Passed |
+| Record counts matched the original database | Passed |
+| `admin_unicity` index restored | Passed |
+| Eight foreign keys restored | Passed |
+| Existing business query executed successfully | Passed |
+
+The restored database returned the expected customer memberships for the tested family tree.
+
+### 6.5 Performance Analysis Outcome
+
+The two candidate indexes evaluated during the performance analysis were removed after testing.
+
+The initial index configuration was restored. The results demonstrate query planner behavior on the current dataset but do not establish production performance guarantees.
+
+---
+
+## 7. Repository Structure
 
 ```text
 .
@@ -436,30 +334,27 @@ These remain potential improvements for a more advanced operational environment.
     └── admin_unicity.sql
 ```
 
-### Directory Overview
-
-| Path | Purpose |
+| Directory | Purpose |
 |---|---|
 | `sql/` | Database structure, demonstration data and business queries |
 | `tests/` | SQL integrity test |
 | `docs/` | Detailed data model, security and operations documentation |
 | `backups/` | Tested PostgreSQL logical backup |
-| `README.md` | Project overview and portfolio presentation |
 
 ---
 
-## 12. Limitations and Future Improvements
+## 8. Limitations and Future Improvements
 
 ### Current Limitations
 
-- No application layer has been developed.
-- Complex business rules remain application-level responsibilities.
+- No application layer or application-level authorization workflow has been implemented.
+- Complex genealogy validation remains outside the database scope.
 - The seed script depends on an empty database and insertion order.
 - Performance tests use a small demonstration dataset.
 - No large-scale performance benchmark has been performed.
 - Backup operations remain manual.
-- No automated retention or WAL archiving is configured.
-- The role and permission configuration was performed through DBeaver rather than maintained as a reproducible SQL deployment script.
+- No automated backup retention or WAL archiving is configured.
+- Role and permission configuration was performed through DBeaver rather than maintained as a reproducible SQL deployment script.
 
 ### Potential Improvements
 
@@ -469,30 +364,13 @@ These remain potential improvements for a more advanced operational environment.
 - Evaluate additional indexes using representative production-scale workloads.
 - Automate backup scheduling and retention.
 - Configure and test WAL archiving and Point-in-Time Recovery.
-- Add automated database integrity and regression tests.
+- Expand automated database integrity and regression testing.
 
 These improvements are not part of the current implementation.
 
 ---
 
-## 13. Skills Demonstrated
-
-| Skill | Evidence |
-|---|---|
-| Relational database architecture | Seven-table relational model |
-| Database normalization | 1NF, 2NF and 3NF analysis |
-| SQL development | Ten executed business queries |
-| Data integrity | Primary keys, foreign keys, checks and unique constraints |
-| PostgreSQL indexing | Index inventory and execution plan analysis |
-| Query performance analysis | `EXPLAIN` and `EXPLAIN ANALYZE` |
-| Role-based access control | Functional roles and separate login identities |
-| Least privilege | Read-only and read/write permission tests |
-| Database backup and recovery | Custom-format backup and tested restoration |
-| Technical documentation | Data model, security and operations documentation |
-
----
-
-## 14. References
+## 9. References
 
 - [PostgreSQL Documentation — Version 18](https://www.postgresql.org/docs/18/)
 - [PostgreSQL — Constraints](https://www.postgresql.org/docs/18/ddl-constraints.html)
