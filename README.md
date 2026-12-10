@@ -26,8 +26,6 @@ The project focuses on designing and implementing a relational database capable 
 
 The objective was to build a consistent and maintainable database architecture while exploring key database engineering practices: relational modeling, normalization, SQL development, integrity constraints, performance analysis, access control, and database recovery.
 
-The laboratory was implemented and tested locally using PostgreSQL. Application development and application-level business workflows were deliberately excluded from its scope.
-
 ### Technology Stack
 
 - PostgreSQL 18.6  
@@ -226,9 +224,12 @@ The seed script is intended for an empty database.
 Its generated identifiers and relationship references depend on the insertion order used by the script.  
 This is the visual structure of the three family trees containing data :
 
-[`Familytree_Bernard.png`](images/Familytree_Bernard.png)  
-[`Familytree_Extended.png`](images/Familytree_Extended.png)  
-[`Familytree_Martin.png`](images/Familytree_Martin.png)
+<details>
+<summary>Show the family trees</summary>
+
+![family_trees.jpg](images/3_family_trees.jpg)
+
+</details>
 
 ### 4.2 SQL Query Development
 
@@ -249,84 +250,134 @@ The queries use joins, common table expressions, aggregation, filtering, `ILIKE`
 
 ---
 
-## 5. Technical Engineering
+## 5. Access Control, Performance and Backups
 
+The following sections examine three important aspects of database administration from two perspectives: the current Novera laboratory environment, which uses a small dataset, and a hypothetical production environment where some tables could contain up to five million records.
 
-### 5.1 Security Architecture
+The objective is to explain why the current implementation is appropriate for its scope and how the architecture and operational practices would need to evolve as the database grows.
 
-The database security model follows the principle of least privilege and separates technical administration from application access.
+### 5.1 Access Control
 
-A two-layer role model was implemented:
+The security architecture was designed around two principles: separating database administration from application access, and applying the principle of least privilege.
 
-| Role                | LOGIN | Purpose                               |
-|---------------------|-------|---------------------------------------|
-| `postgres`          | Yes   | Technical database administration     |
-| `novera_app_read`   | No    | Read-only functional permissions      |
-| `novera_app_write`  | No    | Read and write functional permissions |
-| `novera_test_read`  | Yes   | Read-only test identity               |
-| `novera_test_write` | Yes   | Read/write test identity              |
+**Current implementation**
 
-Functional roles centralize permissions. Login accounts inherit privileges from their assigned role.
+The database uses a two-layer role model, separating login identities from functional permission roles.
 
-**Implemented permissions:**
+- **`postgres`** is the technical administrator account. It retains the privileges required for database administration and maintenance. It is not intended for regular application access.
+- **`novera_app_read`** is a `NOLOGIN` role providing read-only access through `SELECT` privileges on the seven application tables.
+- **`novera_app_write`** is a `NOLOGIN` role providing `SELECT`, `INSERT`, `UPDATE` and `DELETE` privileges on those tables.
+- **`novera_test_read`** and **`novera_test_write`** are separate login accounts assigned to their corresponding functional roles.
 
-- `USAGE` on the `public` schema.
-- `SELECT` for the read-only role.
-- `SELECT`, `INSERT`, `UPDATE` and `DELETE` for the read/write role.
-- No `CREATE` privilege on the `public` schema.
-- No additional direct privileges on identity sequences.
+Both functional roles have `USAGE` on the `public` schema but no `CREATE` privilege. Application accounts can therefore access authorized database objects without being allowed to create new ones or modify the database structure.
 
-Role configuration was performed through DBeaver.
+This design centralizes permission management. When a new login account is created, it can inherit the appropriate permissions by becoming a member of an existing functional role, rather than receiving individual grants.
 
-Detailed configuration and test results are available in [`docs/security.md`](docs/security.md).
+The configuration was performed through DBeaver and validated using separate database connections. Read and write operations produced the expected results, while unauthorized operations were rejected.
 
-### 5.2 Performance and Index Analysis
+**Production considerations**
 
-PostgreSQL execution plans were examined using `EXPLAIN` and `EXPLAIN ANALYZE`.
+For a production environment, the current two-role model would provide a starting point, but permissions should be refined according to the responsibilities of each service and operational process.
 
-The analysis focused on:
+For example, additional roles could be considered:
 
-- Sequential scans and index scans.
-- Estimated and actual row counts.
-- Join strategies.
-- Existing index structures.
-- The relationship between table size and query planning.
+- **Application runtime role:** Dedicated to the application, with only the table and operation privileges required by its actual features. The current `novera_app_write` role grants write access to every application table; a production implementation could restrict this further.
+- **Reporting role:** Provides read-only access to the data required by reporting or analytics services, without granting access to every table.
+- **Database migration role:** Used by deployment processes to create or modify database objects during schema updates. These privileges should remain separate from the application's regular runtime permissions.
+- **Backup role:** Dedicated to database backup operations, with only the privileges required by the selected backup strategy.
+- **Monitoring role:** Provides access to the database statistics and monitoring information needed by operational tools, without granting application write privileges.
 
-Two additional index candidates were evaluated:
+These roles would not necessarily correspond to individual human users. They would represent distinct technical responsibilities and could be assigned to dedicated service accounts.
+
+The `postgres` superuser account would remain reserved for exceptional administrative operations. It should not be used by the application or routine automation.
+
+Finally, if private family trees require access restrictions at the individual row level, PostgreSQL Row-Level Security (RLS) could be evaluated. This would provide an additional database-level access control mechanism, complementing application authorization.
+
+These production-oriented roles and mechanisms are design considerations only. They have not been implemented or tested in this laboratory.
+
+### 5.2 Performance
+
+**Current implementation**
+
+The demonstration dataset contains only a small number of records in each table. In this context, sequential scans are generally efficient because PostgreSQL can read the entire table with very little overhead.
+
+Two additional indexes were temporarily tested:
 
 - `tree_members(family_tree_id)`
 - `tree_relationships(child_tree_member_id)`
 
-Both were temporarily created to compare execution plans and timings. Neither produced a meaningful performance improvement on the current small dataset, so both test indexes were dropped.
+Neither provided a meaningful performance improvement on the current dataset. Both were removed after testing, restoring the original index configuration.
 
-The original index configuration was restored.
+This illustrates why indexes should not be added systematically: they consume storage and introduce additional maintenance work whenever indexed data is modified.
 
-**Key finding:** additional indexes should be justified by actual query patterns, data volume and execution plans. Adding indexes systematically can introduce storage and write-maintenance overhead without improving performance.
+**Theoretical considerations — 5 million records**
 
-No large-scale benchmark was performed.
+Consider a production scenario in which `tree_members` contains five million records distributed across 100,000 family trees, with approximately 50 members per tree.
 
-### 5.3 Backup and Recovery
+A query retrieving the members of one specific tree would need to identify only 50 records out of five million.
 
-A logical backup and restoration procedure was implemented and tested using PostgreSQL command-line utilities.
+Without an appropriate index, PostgreSQL may need to examine the entire table to find those records.
 
-**Backup configuration:**
+An index on `tree_members(family_tree_id)` could allow PostgreSQL to locate the entries associated with the requested tree directly, significantly reducing the number of records examined when the query is selective.
 
-| Property           | Value                      |
-|--------------------|----------------------------|
-| Database           | `novera`                   |
-| PostgreSQL version | 18.6                       |
-| Backup format      | Custom                     |
-| Utility            | `pg_dump`                  |
-| Archive            | `novera_2026-12-09.backup` |
-| Archive size       | 23,326 bytes               |
+Other access patterns would also deserve attention:
 
-The archive was inspected using `pg_restore --list` before being restored into a separate database named `novera_restore_test`.
+- **Parent retrieval:** An index on `tree_relationships(child_tree_member_id)` could improve queries retrieving the parents of a specific member. The existing unique index starts with `parent_tree_member_id`, so it is not equally suitable for searches using only the child identifier.
+- **Marriage retrieval:** An index beginning with `family_tree_id` on `tree_marriages` could be considered if retrieving all marriages belonging to a specific tree becomes a frequent operation.
+- **Tree-specific member retrieval:** The `family_tree_id` index could also support other queries filtering members by their tree, depending on their selectivity and execution plans.
 
-The original database was therefore preserved during restoration testing.
+Composite indexes may also be appropriate when queries regularly filter or join using several columns. Their column order matters because PostgreSQL can efficiently use an index according to its leading columns.
 
-The complete procedures, commands and operational limitations are documented in [`docs/operations.md`](docs/operations.md).
+However, an index does not automatically guarantee better performance. Its usefulness depends on data distribution, query selectivity, the amount of data retrieved and the execution plan selected by PostgreSQL.
 
----
+For example, a query requesting statistics for every family tree must process data across the entire dataset. A sequential scan may remain more efficient than repeatedly accessing an index.
+
+In a production environment, index decisions should therefore be based on representative workloads, execution plans and measured performance. Additional indexes should only be retained when their benefits justify their storage and maintenance costs.
+
+### 5.3 Backups
+
+**Current implementation**
+
+For the current small database, a manual logical backup using PostgreSQL's `pg_dump` utility was sufficient.
+
+The Custom archive format (`-Fc`) was selected because it supports compression, archive inspection and flexible restoration through `pg_restore`.
+
+The backup was restored into a separate database, `novera_restore_test`, to avoid modifying the original database during recovery testing.
+
+The restored database was validated by comparing record counts, checking constraints and indexes, and executing an existing business query.
+
+This approach was appropriate for the laboratory because the database is small, the backup process is simple and a complete restoration can be performed without complex infrastructure.
+
+**Production considerations — larger databases**
+
+For a database containing millions of records, the backup strategy would need to account for database size, backup duration, recovery objectives and service availability.
+
+Several improvements could be introduced:
+
+- **Automated backups:** Schedule backups according to the business Recovery Point Objective (RPO), rather than relying on manual execution.
+- **Backup retention:** Keep multiple backup generations and define a retention policy to recover from accidental deletion or corruption.
+- **Off-server storage:** Store backup copies separately from the database server to reduce the risk of losing both the database and its backups in the same incident.
+- **Parallel backup and restoration:** Evaluate PostgreSQL's directory or parallel dump options to reduce backup and restoration time where the workload and infrastructure justify them.
+- **Physical backups and WAL archiving:** For larger or continuously operating databases, consider physical backup solutions combined with Write-Ahead Log (WAL) archiving. This can support Point-in-Time Recovery (PITR), allowing recovery to a specific moment rather than only to the time of the latest logical backup.
+- **Regular recovery tests:** Measure actual restoration time and verify that the recovery process meets the defined Recovery Time Objective (RTO).
+
+The appropriate strategy would depend not only on the number of records, but also on database size, transaction volume, acceptable data loss and acceptable downtime.
+
+The current implementation provides a tested manual logical backup and restoration procedure. Automated backups, retention policies, global role backups and WAL-based recovery have not been implemented.
+
+<!--
+**Illustrative evidence:**
+
+![PostgreSQL backup archive](docs/screenshots/backup-archive.png)
+
+*Suggested screenshot: PowerShell showing the generated backup file and its properties.*
+
+![Restored database validation](docs/screenshots/restore-validation.png)
+
+*Suggested screenshot: DBeaver showing the restored database and the verified record counts.*
+
+The complete commands, verification results and operational limitations are documented in [`docs/operations.md`](docs/operations.md).
+-->
 
 ## 6. Validation Results
 
