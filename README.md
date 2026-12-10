@@ -10,7 +10,7 @@
 - [2. Objectives](#2-objectives)
 - [3. Architecture and Data Model](#3-architecture-and-data-model)
 - [4. Implementation](#4-implementation)
-- [5. Technical Engineering](#5-technical-engineering)
+- [5. Access Control, Performance and Backups](#5-access-control-performance-and-backups)
 - [6. Validation Results](#6-validation-results)
 - [7. Repository Structure](#7-repository-structure)
 - [8. Limitations and Future Improvements](#8-limitations-and-future-improvements)
@@ -222,8 +222,8 @@ The SQL scripts follow the execution order:
 
 The seed script is intended for an empty database.  
 Its generated identifiers and relationship references depend on the insertion order used by the script.  
-This is the visual structure of the three family trees containing data :
 
+This is the visual structure of the three family trees containing data :
 <details>
 <summary>Show the family trees</summary>
 
@@ -256,114 +256,128 @@ The following sections examine three important aspects of database administratio
 
 The objective is to explain why the current implementation is appropriate for its scope and how the architecture and operational practices would need to evolve as the database grows.
 
-### 5.1 Access Control
+### 5.1 Role Based Access Control
 
-The security architecture was designed around two principles: separating database administration from application access, and applying the principle of least privilege.
+The security architecture was designed around two principles: 
+- Separating database administration from application access
+- Applying the principle of least privilege.
 
-**Current implementation**
+<details>
+<summary><strong>Current implementation</strong></summary>
 
-The database uses a two-layer role model, separating login identities from functional permission roles.
+The database uses a two-layer role model, separating `LOGIN` identities from `NOLOGIN`functional permission roles.
 
-- **`postgres`** is the technical administrator account. It retains the privileges required for database administration and maintenance. It is not intended for regular application access.
-- **`novera_app_read`** is a `NOLOGIN` role providing read-only access through `SELECT` privileges on the seven application tables.
-- **`novera_app_write`** is a `NOLOGIN` role providing `SELECT`, `INSERT`, `UPDATE` and `DELETE` privileges on those tables.
-- **`novera_test_read`** and **`novera_test_write`** are separate login accounts assigned to their corresponding functional roles.
+| Identity          | Function                                   | Layer     | Privileges                          |
+|-------------------|--------------------------------------------|-----------|-------------------------------------|
+| postgres          | Database administration account            | `LOGIN`   | `SUPERUSER`                         |
+| novera_app_read   | Role with read-only access privileges      | `NOLOGIN` | `SELECT`                            |
+| novera_app_write  | Role with read and write access privileges | `NOLOGIN` | `SELECT` `INSERT` `UPDATE` `DELETE` |
+| novera_test_read  | Test account with `novera_app_read` role   | `LOGIN`   | Inherited from `novera_app_read`    |
+| novera_test_write | Test account with `novera_app_write` role  | `LOGIN`   | Inherited from `novera_app_write`   |
 
-Both functional roles have `USAGE` on the `public` schema but no `CREATE` privilege. Application accounts can therefore access authorized database objects without being allowed to create new ones or modify the database structure.
+Except for `postgres`, both functional roles have `USAGE` on the `public` schema but no `CREATE` privilege.  
+Application accounts can therefore access authorized database objects without being allowed to create new ones or modify the database structure.
 
 This design centralizes permission management. When a new login account is created, it can inherit the appropriate permissions by becoming a member of an existing functional role, rather than receiving individual grants.
+</details>
 
-The configuration was performed through DBeaver and validated using separate database connections. Read and write operations produced the expected results, while unauthorized operations were rejected.
-
-**Production considerations**
+<details>
+<summary><strong>Production considerations : additional roles</strong></summary>
 
 For a production environment, the current two-role model would provide a starting point, but permissions should be refined according to the responsibilities of each service and operational process.
 
 For example, additional roles could be considered:
 
-- **Application runtime role:** Dedicated to the application, with only the table and operation privileges required by its actual features. The current `novera_app_write` role grants write access to every application table; a production implementation could restrict this further.
-- **Reporting role:** Provides read-only access to the data required by reporting or analytics services, without granting access to every table.
-- **Database migration role:** Used by deployment processes to create or modify database objects during schema updates. These privileges should remain separate from the application's regular runtime permissions.
-- **Backup role:** Dedicated to database backup operations, with only the privileges required by the selected backup strategy.
-- **Monitoring role:** Provides access to the database statistics and monitoring information needed by operational tools, without granting application write privileges.
-
+| Role                | Function                                                                                          | Privileges                                                                  |
+|---------------------|---------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| Application runtime | Role dedicated to the application                                                                 | Only the table and operation privileges required by the application feature |
+| Reporting           | Accessing data for reporting or analytics services                                                | `SELECT` on relevant tables                                                 |
+| Database migration  | Role used by deployment processes to create or modify database objects during schema updates      | `SELECT` `INSERT` `UPDATE` `DELETE` `CREATE` on database objects            |
+| Backup              | Dedicated to database backup operations,                                                          | Only the privileges required by the selected backup strategy                |
+| Monitoring          | Provides access to the database statistics and monitoring information needed by operational tools |                                                                             |
 These roles would not necessarily correspond to individual human users. They would represent distinct technical responsibilities and could be assigned to dedicated service accounts.
 
-The `postgres` superuser account would remain reserved for exceptional administrative operations. It should not be used by the application or routine automation.
 
 Finally, if private family trees require access restrictions at the individual row level, PostgreSQL Row-Level Security (RLS) could be evaluated. This would provide an additional database-level access control mechanism, complementing application authorization.
 
-These production-oriented roles and mechanisms are design considerations only. They have not been implemented or tested in this laboratory.
+</details>
 
 ### 5.2 Performance
 
-**Current implementation**
+The demonstration dataset contains only a small number of records in each table.  
+In this context, sequential scans are generally efficient because PostgreSQL can read the entire table with very little overhead.
+For this reason, no additional index was implemented.
 
-The demonstration dataset contains only a small number of records in each table. In this context, sequential scans are generally efficient because PostgreSQL can read the entire table with very little overhead.
-
-Two additional indexes were temporarily tested:
-
-- `tree_members(family_tree_id)`
-- `tree_relationships(child_tree_member_id)`
-
-Neither provided a meaningful performance improvement on the current dataset. Both were removed after testing, restoring the original index configuration.
-
-This illustrates why indexes should not be added systematically: they consume storage and introduce additional maintenance work whenever indexed data is modified.
-
-**Theoretical considerations — 5 million records**
+<details>
+<summary><strong>Production considerations : 5 million records</strong></summary>
 
 Consider a production scenario in which `tree_members` contains five million records distributed across 100,000 family trees, with approximately 50 members per tree.
 
-A query retrieving the members of one specific tree would need to identify only 50 records out of five million.
-
+A query retrieving the members of one specific tree would need to identify only 50 records out of five million.  
 Without an appropriate index, PostgreSQL may need to examine the entire table to find those records.
 
 An index on `tree_members(family_tree_id)` could allow PostgreSQL to locate the entries associated with the requested tree directly, significantly reducing the number of records examined when the query is selective.
 
 Other access patterns would also deserve attention:
 
-- **Parent retrieval:** An index on `tree_relationships(child_tree_member_id)` could improve queries retrieving the parents of a specific member. The existing unique index starts with `parent_tree_member_id`, so it is not equally suitable for searches using only the child identifier.
-- **Marriage retrieval:** An index beginning with `family_tree_id` on `tree_marriages` could be considered if retrieving all marriages belonging to a specific tree becomes a frequent operation.
-- **Tree-specific member retrieval:** The `family_tree_id` index could also support other queries filtering members by their tree, depending on their selectivity and execution plans.
+- **Parent retrieval**  
+An index on `tree_relationships(child_tree_member_id)` could improve queries retrieving the parents of a specific member. The existing unique index starts with `parent_tree_member_id`, so it is not equally suitable for searches using only the child identifier.
 
-Composite indexes may also be appropriate when queries regularly filter or join using several columns. Their column order matters because PostgreSQL can efficiently use an index according to its leading columns.
 
-However, an index does not automatically guarantee better performance. Its usefulness depends on data distribution, query selectivity, the amount of data retrieved and the execution plan selected by PostgreSQL.
+- **Marriage retrieval**  
+An index beginning with `family_tree_id` on `tree_marriages` could be considered if retrieving all marriages belonging to a specific tree becomes a frequent operation.
+ 
 
-For example, a query requesting statistics for every family tree must process data across the entire dataset. A sequential scan may remain more efficient than repeatedly accessing an index.
+- **Tree-specific member retrieval**  
+The `family_tree_id` index could also support other queries filtering members by their tree, depending on their selectivity and execution plans.
+
+
+
 
 In a production environment, index decisions should therefore be based on representative workloads, execution plans and measured performance. Additional indexes should only be retained when their benefits justify their storage and maintenance costs.
+</details>
 
 ### 5.3 Backups
 
-**Current implementation**
-
-For the current small database, a manual logical backup using PostgreSQL's `pg_dump` utility was sufficient.
-
+For the sake of the demonstration, a manual logical backup using PostgreSQL's `pg_dump` utility was used to then test recovery.  
 The Custom archive format (`-Fc`) was selected because it supports compression, archive inspection and flexible restoration through `pg_restore`.
 
 The backup was restored into a separate database, `novera_restore_test`, to avoid modifying the original database during recovery testing.
+Go to the testing section
 
-The restored database was validated by comparing record counts, checking constraints and indexes, and executing an existing business query.
 
-This approach was appropriate for the laboratory because the database is small, the backup process is simple and a complete restoration can be performed without complex infrastructure.
-
-**Production considerations — larger databases**
+<details>
+<summary><strong>Production considerations : larger databases</strong></summary>
 
 For a database containing millions of records, the backup strategy would need to account for database size, backup duration, recovery objectives and service availability.
 
 Several improvements could be introduced:
 
-- **Automated backups:** Schedule backups according to the business Recovery Point Objective (RPO), rather than relying on manual execution.
-- **Backup retention:** Keep multiple backup generations and define a retention policy to recover from accidental deletion or corruption.
-- **Off-server storage:** Store backup copies separately from the database server to reduce the risk of losing both the database and its backups in the same incident.
-- **Parallel backup and restoration:** Evaluate PostgreSQL's directory or parallel dump options to reduce backup and restoration time where the workload and infrastructure justify them.
-- **Physical backups and WAL archiving:** For larger or continuously operating databases, consider physical backup solutions combined with Write-Ahead Log (WAL) archiving. This can support Point-in-Time Recovery (PITR), allowing recovery to a specific moment rather than only to the time of the latest logical backup.
-- **Regular recovery tests:** Measure actual restoration time and verify that the recovery process meets the defined Recovery Time Objective (RTO).
+- **Automated backups**      
+Schedule backups according to the business Recovery Point Objective (RPO), rather than relying on manual execution.
+
+
+- **Backup retention**   
+Keep multiple backup generations and define a retention policy to recover from accidental deletion or corruption.
+
+
+- **Off-server storage**  
+Store backup copies separately from the database server to reduce the risk of losing both the database and its backups in the same incident.
+
+
+- **Parallel backup and restoration**  
+Evaluate PostgreSQL's directory or parallel dump options to reduce backup and restoration time where the workload and infrastructure justify them.
+
+
+- **Physical backups and WAL archiving**  
+For larger or continuously operating databases, consider physical backup solutions combined with Write-Ahead Log (WAL) archiving. This can support Point-in-Time Recovery (PITR), allowing recovery to a specific moment rather than only to the time of the latest logical backup.
+
+
+- **Regular recovery tests** 
+Measure actual restoration time and verify that the recovery process meets the defined Recovery Time Objective (RTO).
 
 The appropriate strategy would depend not only on the number of records, but also on database size, transaction volume, acceptable data loss and acceptable downtime.
-
-The current implementation provides a tested manual logical backup and restoration procedure. Automated backups, retention policies, global role backups and WAL-based recovery have not been implemented.
+</details>
 
 <!--
 **Illustrative evidence:**
