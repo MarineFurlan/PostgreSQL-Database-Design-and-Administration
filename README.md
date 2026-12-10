@@ -471,6 +471,12 @@ The initial index configuration was restored. The results demonstrate query plan
 │   ├── data-model.md
 │   ├── operations.md
 │   └── security.md
+├── images/
+│   ├── 3_family_trees.jpg
+│   ├── Familytree_Bernard.png
+│   ├── Familytree_Extended.png
+│   ├── Familytree_Bernard.png
+│   └── Logical_design_novera.png
 ├── sql/
 │   ├── 01_tables.sql
 │   ├── 02_seed_data.sql
