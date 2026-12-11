@@ -399,29 +399,50 @@ The complete commands, verification results and operational limitations are docu
 
 The Novera database was validated through SQL execution, integrity checks, access-control tests, query analysis, and a complete backup and restore procedure. The tests were performed against the PostgreSQL database using DBeaver and PowerShell.
 
-The following results document the tests actually performed. Performance figures come from the small laboratory dataset and should not be interpreted as production benchmarks.
 
 ### 6.1 Database Structure and Seed Data
 
-The database schema was created and populated using the SQL scripts. The resulting structure was checked against the expected data model, including the seven tables, their primary and foreign keys, unique constraints, check constraints, and the partial unique index used to enforce administrator uniqueness.
+The database schema was created and populated using the SQL scripts. 
+The resulting structure was checked against the expected data model, including the seven tables, their different keys, constraints and the partial unique index.
 
-The seed script was then executed against an empty database. The resulting row counts were checked to confirm that the expected dataset had been loaded.
+The seed script was then executed against the empty database.
+The resulting row counts were checked to confirm that the expected dataset had been loaded.
 
-| Table | Expected rows | Result |
-|---|---:|---|
-| `customers` | 6 | 6 |
-| `family_trees` | 4 | 4 |
-| `tree_memberships` | 8 | 8 |
-| `individuals` | 24 | 24 |
-| `tree_members` | 28 | 28 |
-| `tree_relationships` | 30 | 30 |
-| `tree_marriages` | 9 | 9 |
-| **Total** | **109** | **109** |
+```sql
+with total as (SELECT 'customers' AS table_name, COUNT(*) AS total_records FROM customers
+UNION ALL
+SELECT 'family_trees', COUNT(*) FROM family_trees
+UNION ALL
+SELECT 'tree_memberships', COUNT(*) FROM tree_memberships
+UNION ALL
+SELECT 'individuals', COUNT(*) FROM individuals
+UNION ALL
+SELECT 'tree_members', COUNT(*) FROM tree_members
+UNION ALL
+SELECT 'tree_relationships', COUNT(*) FROM tree_relationships
+UNION ALL
+SELECT 'tree_marriages', COUNT(*) FROM tree_marriages)
+select *
+from total
+union all
+select 'TOTAL', sum(total_records)
+from total;
+```
+
+| Table                | Expected rows | Result  |
+|----------------------|--------------:|---------|
+| `customers`          |             6 | 6       |
+| `family_trees`       |             4 | 4       |
+| `tree_memberships`   |             8 | 8       |
+| `individuals`        |            24 | 24      |
+| `tree_members`       |            28 | 28      |
+| `tree_relationships` |            30 | 30      |
+| `tree_marriages`     |             9 | 9       |
+| **Total**            |       **109** | **109** |
 
 The resulting counts matched the expected dataset. The four family trees were present, including one tree without genealogical members, as intended by the data model.
 
 **Evidence to include:**
-- *Figure 1 – Database schema:* DBeaver view showing the seven tables and their relationships.
 - *Figure 2 – Seed data verification:* SQL query results showing the row count of each table.
 
 ### 6.2 Data Integrity Test: Administrator Uniqueness
@@ -451,18 +472,18 @@ The ten queries developed in `sql/03_queries.sql` were executed and verified in 
 
 The tests covered the main operations expected from the data model:
 
-| Query | Test performed | Validation result |
-|---|---|---|
-| 1 | Retrieve all members belonging to a selected family tree. | Returned the members associated with the selected tree. |
-| 2 | Retrieve a family tree with its member count. | Returned tree information and the corresponding count. |
-| 3 | Retrieve the customers collaborating on a tree. | Returned the associated customers and their roles. |
-| 4 | Retrieve the trees associated with a customer. | Returned the customer's tree memberships. |
-| 5 | Retrieve the parents of a selected member. | Returned the parent profiles linked through `tree_relationships`. |
-| 6 | Retrieve the children of a selected member. | Returned the child profiles linked through `tree_relationships`. |
-| 7 | Retrieve the siblings of a selected member. | Derived siblings through their shared parent relationships and excluded the selected member. |
-| 8 | Retrieve marriages for a family tree. | Returned marriage information with the corresponding husband and wife profiles. |
-| 9 | Search for a person by first or last name within a tree. | Returned matching profiles using case-insensitive search. |
-| 10 | Retrieve statistics for all family trees. | Returned member, relationship, and marriage counts, including zero counts where applicable. |
+| Query | Test performed                                            | Validation result                                                                            |
+|-------|-----------------------------------------------------------|----------------------------------------------------------------------------------------------|
+| 1     | Retrieve all members belonging to a selected family tree. | Returned the members associated with the selected tree.                                      |
+| 2     | Retrieve a family tree with its member count.             | Returned tree information and the corresponding count.                                       |
+| 3     | Retrieve the customers collaborating on a tree.           | Returned the associated customers and their roles.                                           |
+| 4     | Retrieve the trees associated with a customer.            | Returned the customer's tree memberships.                                                    |
+| 5     | Retrieve the parents of a selected member.                | Returned the parent profiles linked through `tree_relationships`.                            |
+| 6     | Retrieve the children of a selected member.               | Returned the child profiles linked through `tree_relationships`.                             |
+| 7     | Retrieve the siblings of a selected member.               | Derived siblings through their shared parent relationships and excluded the selected member. |
+| 8     | Retrieve marriages for a family tree.                     | Returned marriage information with the corresponding husband and wife profiles.              |
+| 9     | Search for a person by first or last name within a tree.  | Returned matching profiles using case-insensitive search.                                    |
+| 10    | Retrieve statistics for all family trees.                 | Returned member, relationship, and marriage counts, including zero counts where applicable.  |
 
 All ten queries were executed and their results checked in DBeaver. The tests covered filtering, joins, aggregation, common table expressions, derived relationships, and case-insensitive search.
 
@@ -550,16 +571,16 @@ The restore procedure was then tested against a separate, empty database named `
 
 After restoration, the table counts were checked again:
 
-| Table | Restored rows |
-|---|---:|
-| `customers` | 6 |
-| `family_trees` | 4 |
-| `tree_memberships` | 8 |
-| `individuals` | 24 |
-| `tree_members` | 28 |
-| `tree_relationships` | 30 |
-| `tree_marriages` | 9 |
-| **Total** | **109** |
+| Table                | Restored rows |
+|----------------------|--------------:|
+| `customers`          |             6 |
+| `family_trees`       |             4 |
+| `tree_memberships`   |             8 |
+| `individuals`        |            24 |
+| `tree_members`       |            28 |
+| `tree_relationships` |            30 |
+| `tree_marriages`     |             9 |
+| **Total**            |       **109** |
 
 The restored database also contained the `admin_unicity` index and the expected foreign keys. A functional query joining `tree_memberships` and `customers` was executed against the restored database. It returned the expected collaborators for family tree 1: Alice with the `admin` role and Bob with the `co-admin` role.
 
@@ -576,15 +597,15 @@ The restore therefore recovered both the seeded data and the checked structural 
 
 The tests confirmed the following results:
 
-| Area | Validation performed | Result |
-|---|---|---|
-| Database structure | Seven tables and their constraints checked. | Expected structure present. |
-| Seed data | Row counts checked across all tables. | 109 records loaded as expected. |
-| Data integrity | Partial unique index tested with a conflicting administrator assignment. | Second administrator assignment prevented. |
-| SQL queries | Ten queries executed and their results checked. | All ten queries verified. |
-| Access control | Read-only and read/write accounts tested with permitted and prohibited operations. | Configured permissions behaved as expected. |
-| Performance | Execution plans analysed and two candidate indexes tested temporarily. | No additional index retained for the small dataset. |
-| Backup and restore | Custom-format backup inspected, restored to a separate database, and checked. | Data and tested structural elements recovered successfully. |
+| Area               | Validation performed                                                               | Result                                                      |
+|--------------------|------------------------------------------------------------------------------------|-------------------------------------------------------------|
+| Database structure | Seven tables and their constraints checked.                                        | Expected structure present.                                 |
+| Seed data          | Row counts checked across all tables.                                              | 109 records loaded as expected.                             |
+| Data integrity     | Partial unique index tested with a conflicting administrator assignment.           | Second administrator assignment prevented.                  |
+| SQL queries        | Ten queries executed and their results checked.                                    | All ten queries verified.                                   |
+| Access control     | Read-only and read/write accounts tested with permitted and prohibited operations. | Configured permissions behaved as expected.                 |
+| Performance        | Execution plans analysed and two candidate indexes tested temporarily.             | No additional index retained for the small dataset.         |
+| Backup and restore | Custom-format backup inspected, restored to a separate database, and checked.      | Data and tested structural elements recovered successfully. |
 
 These results validate the database implementation and the operations tested within this laboratory. They do not demonstrate application-level authorization, large-scale performance, automated backup procedures, point-in-time recovery, or business rules explicitly assigned to an application layer. Those remain outside the implemented scope.
 
@@ -615,11 +636,11 @@ These results validate the database implementation and the operations tested wit
     └── admin_unicity.sql
 ```
 
-| Directory  | Purpose                                                    |
-|------------|------------------------------------------------------------|
-| `backups/` | Tested PostgreSQL logical backup                           |
-| `docs/`    | Detailed data model, security and operations documentation |
-| `images/`  | Screenshots and illustration images                        |
+| Directory  | Purpose                                                     |
+|------------|-------------------------------------------------------------|
+| `backups/` | Tested PostgreSQL logical backup                            |
+| `docs/`    | Detailed data model, security and operations documentation  |
+| `images/`  | Screenshots and illustration images                         |
 | `sql/`     | Database structure, demonstration data and business queries |
 | `tests/`   | SQL integrity test                                          |
 
