@@ -29,7 +29,7 @@ RETURNING
 /*--------------------------------------------------------------------
 UPDATE
 ----------------------------------------------------------------------*/
-    UPDATE public.customers
+UPDATE public.customers
 SET email = 'security-test-updated@novera.local'
 WHERE customer_id = 20
 RETURNING
