@@ -516,18 +516,18 @@ The [ten queries](sql/03_queries.sql) developed were executed and verified in DB
 
 The tests covered the main operations expected from the data model:
 
-| Query | Test performed                                            | Result                                                                                                |
-|-------|-----------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
-| 1     | Retrieve all members belonging to a selected family tree. | <details> <summary>SUCCESS</summary>    ![query_01_result.jpg](images/query_01_result.jpg) </details> |
-| 2     | Retrieve family trees' member count.                      | <details> <summary>SUCCESS</summary>    ![query_02_result.jpg](images/query_02_result.jpg) </details> |
-| 3     | Retrieve the customers collaborating on a tree.           | <details> <summary>SUCCESS</summary>    ![query_03_result.jpg](images/query_03_result.jpg) </details> |
-| 4     | Retrieve the trees associated with a customer.            | <details> <summary>SUCCESS</summary>    ![query_04_result.jpg](images/query_04_result.jpg) </details> |
-| 5     | Retrieve the parents of a selected member.                | <details> <summary>SUCCESS</summary>    ![query_05_result.jpg](images/query_05_result.jpg) </details> |
-| 6     | Retrieve the children of a selected member.               | <details> <summary>SUCCESS</summary>    ![query_06_result.jpg](images/query_06_result.jpg) </details> |
-| 7     | Retrieve the siblings of a selected member.               | <details> <summary>SUCCESS</summary>    ![query_07_result.jpg](images/query_07_result.jpg) </details> |
-| 8     | Retrieve marriages for a family tree.                     | <details> <summary>SUCCESS</summary>    ![query_08_result.jpg](images/query_08_result.jpg) </details> |
-| 9     | Search for a person by first or last name within a tree.  | <details> <summary>SUCCESS</summary>    ![query_09_result.jpg](images/query_09_result.jpg) </details> |
-| 10    | Retrieve statistics for all family trees.                 | <details> <summary>SUCCESS</summary>    ![query_10_result.jpg](images/query_10_result.jpg) </details> |
+| Query | Test performed                                            | Result                                |
+|-------|-----------------------------------------------------------|---------------------------------------|
+| 1     | Retrieve all members belonging to a selected family tree. | [SUCCESS](images/query_01_result.jpg) |
+| 2     | Retrieve family trees' member count.                      | [SUCCESS](images/query_02_result.jpg) |
+| 3     | Retrieve the customers collaborating on a tree.           | [SUCCESS](images/query_03_result.jpg) |
+| 4     | Retrieve the trees associated with a customer.            | [SUCCESS](images/query_04_result.jpg) |
+| 5     | Retrieve the parents of a selected member.                | [SUCCESS](images/query_05_result.jpg) |
+| 6     | Retrieve the children of a selected member.               | [SUCCESS](images/query_06_result.jpg) |
+| 7     | Retrieve the siblings of a selected member.               | [SUCCESS](images/query_07_result.jpg) |
+| 8     | Retrieve marriages for a family tree.                     | [SUCCESS](images/query_08_result.jpg) |
+| 9     | Search for a person by first or last name within a tree.  | [SUCCESS](images/query_09_result.jpg) |
+| 10    | Retrieve statistics for all family trees.                 | [SUCCESS](images/query_10_result.jpg) |
 
 All ten queries were executed and their results checked in DBeaver. The tests covered filtering, joins, aggregation, common table expressions, derived relationships, and case-insensitive search.
 
