@@ -559,37 +559,18 @@ Results were in line with expectations for both read and write accounts.
 | Create table   | [FAIL](images/rbac_readaccount_createresult.jpg)   | [FAIL](images/rbac_writeaccount_createresult.jpg)    |
 
 <br/>
-
-
-
+<br/>
 
 ### 6.5 Performance Analysis
 
-Query execution plans were examined using `EXPLAIN` and `EXPLAIN ANALYZE`. The purpose was to understand how PostgreSQL executed representative queries and whether additional indexes would provide a measurable benefit with the current dataset.
+As explained in Section 5.2, no additional performance optimization was considered necessary for this laboratory, given the small size of the demonstration dataset. PostgreSQL primarily relies on sequential scans, which are efficient for tables containing only a limited number of records.
 
-The analysis showed that PostgreSQL frequently selected sequential scans. This was expected because the tables contain only a small number of records: for example, `tree_members` contains 28 rows and `tree_relationships` contains 30.
+A performance optimization strategy, such as introducing additional indexes, would be more relevant with a significantly larger dataset or when query performance becomes a concern.
 
-Several representative queries were examined:
+In such a scenario, the process would begin by establishing a performance baseline. Representative queries would be analysed using `EXPLAIN` and `EXPLAIN ANALYZE` to examine their execution plans and measure their execution times. After implementing the proposed optimization, the same queries would be analysed again under comparable conditions. The results would then be compared to assess whether the changes provide a measurable performance improvement.
 
-- **Query 1 – Members of a tree:** PostgreSQL used a sequential scan on `tree_members`. The execution returned 13 rows, removed 15 rows by the filter, and took approximately **0.034 ms**.
-- **Query 7 – Siblings:** the execution plan included sequential scans on `tree_relationships`, a hash join, and index lookups on `tree_members`. The query returned three siblings and took approximately **0.381 ms**.
-- **Query 8 – Marriages:** PostgreSQL combined scans and joins across the marriage and member tables. The query returned three records and took approximately **0.185 ms**.
-- **Query 10 – Statistics:** PostgreSQL scanned the relevant tables, aggregated the results, and joined the counts to the family trees. It returned four rows and took approximately **0.278 ms**.
-
-Two candidate indexes were also tested temporarily:
-
-- `tree_members(family_tree_id)`, intended to support retrieving members belonging to one tree.
-- `tree_relationships(child_tree_member_id)`, intended to support retrieving the parents of a member.
-
-With the current dataset, PostgreSQL continued to favour sequential scans. The measured execution times did not demonstrate a meaningful performance improvement, so both test indexes were dropped. The original index configuration was retained.
-
-The conclusion is that the current dataset is too small to justify adding indexes solely for performance. The analysis nevertheless identified potential indexes to evaluate if the database grows significantly, particularly on frequently filtered columns such as `family_tree_id` and `child_tree_member_id`.
-
-**Evidence to include:**
-- *Figure 8 – Query 1 execution plan:* `EXPLAIN ANALYZE` showing the sequential scan and execution time.
-- *Figure 9 – Query 7 execution plan:* joins and index lookups used to derive siblings.
-- *Figure 10 – Index comparison:* before-and-after execution results for the two temporary indexes, if the original measurements are available.
-- The screenshots should show the SQL query and its execution plan or result together where possible.
+<br/>
+<br/>
 
 ### 6.6 Backup and Restore Validation
 
@@ -630,6 +611,9 @@ The restore therefore recovered both the seeded data and the checked structural 
 - *Figure 13 – Restore operation:* PowerShell output showing the successful restore into `novera_restore_test`.
 - *Figure 14 – Restored data verification:* table counts from the restored database.
 - *Figure 15 – Functional restore test:* query result showing Alice as administrator and Bob as co-administrator.
+
+<br/>
+<br/>
 
 ### 6.7 Overall Validation Summary
 
