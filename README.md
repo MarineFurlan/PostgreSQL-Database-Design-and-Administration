@@ -393,70 +393,200 @@ The appropriate strategy would depend not only on the number of records, but als
 The complete commands, verification results and operational limitations are documented in [`docs/operations.md`](docs/operations.md).
 -->
 
+---
+
 ## 6. Validation Results
 
-The database implementation was validated through SQL execution, integrity testing, permission testing, performance analysis and backup restoration.
+The Novera database was validated through SQL execution, integrity checks, access-control tests, query analysis, and a complete backup and restore procedure. The tests were performed against the PostgreSQL database using DBeaver and PowerShell.
 
-### 6.1 Dataset Verification
+The following results document the tests actually performed. Performance figures come from the small laboratory dataset and should not be interpreted as production benchmarks.
 
-The demonstration dataset contained the following records:
+### 6.1 Database Structure and Seed Data
 
-| Table                | Verified records |
-|----------------------|-----------------:|
-| `customers`          |                6 |
-| `family_trees`       |                4 |
-| `tree_memberships`   |                8 |
-| `individuals`        |               24 |
-| `tree_members`       |               28 |
-| `tree_relationships` |               30 |
-| `tree_marriages`     |                9 |
-| **Total**            |          **109** |
+The database schema was created and populated using the SQL scripts. The resulting structure was checked against the expected data model, including the seven tables, their primary and foreign keys, unique constraints, check constraints, and the partial unique index used to enforce administrator uniqueness.
 
-### 6.2 Functional and Integrity Tests
+The seed script was then executed against an empty database. The resulting row counts were checked to confirm that the expected dataset had been loaded.
 
-| Test                                                  | Result |
-|-------------------------------------------------------|--------|
-| Execution of the ten business queries                 | Passed |
-| Prevention of a second administrator on the same tree | Passed |
-| Transaction rollback after the integrity test         | Passed |
+| Table | Expected rows | Result |
+|---|---:|---|
+| `customers` | 6 | 6 |
+| `family_trees` | 4 | 4 |
+| `tree_memberships` | 8 | 8 |
+| `individuals` | 24 | 24 |
+| `tree_members` | 28 | 28 |
+| `tree_relationships` | 30 | 30 |
+| `tree_marriages` | 9 | 9 |
+| **Total** | **109** | **109** |
 
-The `admin_unicity` test runs inside a transaction and ends with a rollback, preventing test data from remaining in the database.
+The resulting counts matched the expected dataset. The four family trees were present, including one tree without genealogical members, as intended by the data model.
 
-### 6.3 Permission Tests
+**Evidence to include:**
+- *Figure 1 – Database schema:* DBeaver view showing the seven tables and their relationships.
+- *Figure 2 – Seed data verification:* SQL query results showing the row count of each table.
 
-Tests were performed using separate PostgreSQL connections.
+### 6.2 Data Integrity Test: Administrator Uniqueness
 
-| Operation                | Read-only account | Read/write account |
-|--------------------------|-------------------|--------------------|
-| SELECT                   | Allowed           | Allowed            |
-| INSERT                   | Denied            | Allowed            |
-| UPDATE                   | Denied            | Allowed            |
-| DELETE                   | Denied            | Allowed            |
-| CREATE TABLE in `public` | Denied            | Denied             |
+A dedicated SQL test was created in `tests/admin_unicity.sql` to verify the partial unique index `admin_unicity`.
 
-All executed permission tests produced the expected results.
+The test runs inside a transaction and follows this sequence:
 
-The write account successfully inserted a customer, updated the record and deleted it. The read-only account was denied write operations.
+1. Creates temporary test data: two customers and one family tree.
+2. Assigns the first customer the `admin` role for that tree.
+3. Attempts to assign the second customer the same role for the same tree.
+4. Uses `ON CONFLICT ... DO NOTHING` to prevent the conflicting row from being inserted.
+5. Counts the administrator memberships for the test tree.
+6. Rolls back the transaction to avoid retaining test data.
 
-### 6.4 Restoration Tests
+The final count was **one administrator**. The second administrator membership was not inserted because it conflicted with the partial unique index.
 
-The backup was restored into `novera_restore_test`.
+This test confirms that the database prevents more than one administrator from being assigned to the same tree. It does not prove that every tree must always have an administrator: the index does not enforce the minimum of one administrator.
 
-| Validation                                    | Result |
-|-----------------------------------------------|--------|
-| Restoration completed without errors          | Passed |
-| Record counts matched the original database   | Passed |
-| `admin_unicity` index restored                | Passed |
-| Eight foreign keys restored                   | Passed |
-| Existing business query executed successfully | Passed |
+**Evidence to include:**
+- *Figure 3 – Administrator uniqueness test:* SQL script execution and result showing an administrator count of `1`.
+- Alternatively, include the relevant query result and the contents of `tests/admin_unicity.sql`.
 
-The restored database returned the expected customer memberships for the tested family tree.
+### 6.3 SQL Query Validation
 
-### 6.5 Performance Analysis Outcome
+The ten queries developed in `sql/03_queries.sql` were executed and verified in DBeaver against the seeded database.
 
-The two candidate indexes evaluated during the performance analysis were removed after testing.
+The tests covered the main operations expected from the data model:
 
-The initial index configuration was restored. The results demonstrate query planner behavior on the current dataset but do not establish production performance guarantees.
+| Query | Test performed | Validation result |
+|---|---|---|
+| 1 | Retrieve all members belonging to a selected family tree. | Returned the members associated with the selected tree. |
+| 2 | Retrieve a family tree with its member count. | Returned tree information and the corresponding count. |
+| 3 | Retrieve the customers collaborating on a tree. | Returned the associated customers and their roles. |
+| 4 | Retrieve the trees associated with a customer. | Returned the customer's tree memberships. |
+| 5 | Retrieve the parents of a selected member. | Returned the parent profiles linked through `tree_relationships`. |
+| 6 | Retrieve the children of a selected member. | Returned the child profiles linked through `tree_relationships`. |
+| 7 | Retrieve the siblings of a selected member. | Derived siblings through their shared parent relationships and excluded the selected member. |
+| 8 | Retrieve marriages for a family tree. | Returned marriage information with the corresponding husband and wife profiles. |
+| 9 | Search for a person by first or last name within a tree. | Returned matching profiles using case-insensitive search. |
+| 10 | Retrieve statistics for all family trees. | Returned member, relationship, and marriage counts, including zero counts where applicable. |
+
+All ten queries were executed and their results checked in DBeaver. The tests covered filtering, joins, aggregation, common table expressions, derived relationships, and case-insensitive search.
+
+**Evidence to include:**
+- *Figure 4 – Query validation examples:* DBeaver screenshots showing representative results for queries 1, 3, 5, 7, 8, and 10.
+- The complete `sql/03_queries.sql` file can be referenced as the source of all ten queries. There is no need to include ten separate screenshots if the selected examples demonstrate the different query patterns.
+
+### 6.4 Access Control Validation
+
+The access-control configuration was tested using two separate login accounts assigned to different functional roles.
+
+- `novera_test_read` was assigned to `novera_app_read`.
+- `novera_test_write` was assigned to `novera_app_write`.
+
+The tests were performed by connecting to the database with each account and attempting both permitted and prohibited operations.
+
+**Read-only account (`novera_test_read`):**
+
+1. Executed a `SELECT` query on `customers`: access was granted and the customer records were returned.
+2. Attempted an `INSERT` into `customers`: PostgreSQL rejected the operation with a permission error.
+3. Attempted `UPDATE` and `DELETE` operations: both were rejected.
+4. Attempted to create a table in the `public` schema: PostgreSQL rejected the operation.
+
+**Read/write account (`novera_test_write`):**
+
+1. Executed a `SELECT` query: access was granted.
+2. Inserted a test customer: the operation succeeded and a new customer record was created.
+3. Updated the test customer's email address: the operation succeeded.
+4. Deleted the test customer: the operation succeeded.
+5. Attempted to create a table in the `public` schema: PostgreSQL rejected the operation because the account did not have schema creation privileges.
+
+The tests confirmed the intended separation: the read-only account could retrieve data but could not modify it, while the read/write account could perform the four granted data operations. Neither account could create database objects in the `public` schema.
+
+The temporary customer used for the write test was deleted afterwards.
+
+**Evidence to include:**
+- *Figure 5 – Read-only access:* successful `SELECT` result and a rejected write operation.
+- *Figure 6 – Read/write access:* successful `INSERT`, `UPDATE`, and `DELETE` operations.
+- *Figure 7 – Schema protection:* rejected `CREATE TABLE` operation.
+- If available, include DBeaver connection details showing which test account was used for each test. Do not expose account passwords.
+
+### 6.5 Performance Analysis
+
+Query execution plans were examined using `EXPLAIN` and `EXPLAIN ANALYZE`. The purpose was to understand how PostgreSQL executed representative queries and whether additional indexes would provide a measurable benefit with the current dataset.
+
+The analysis showed that PostgreSQL frequently selected sequential scans. This was expected because the tables contain only a small number of records: for example, `tree_members` contains 28 rows and `tree_relationships` contains 30.
+
+Several representative queries were examined:
+
+- **Query 1 – Members of a tree:** PostgreSQL used a sequential scan on `tree_members`. The execution returned 13 rows, removed 15 rows by the filter, and took approximately **0.034 ms**.
+- **Query 7 – Siblings:** the execution plan included sequential scans on `tree_relationships`, a hash join, and index lookups on `tree_members`. The query returned three siblings and took approximately **0.381 ms**.
+- **Query 8 – Marriages:** PostgreSQL combined scans and joins across the marriage and member tables. The query returned three records and took approximately **0.185 ms**.
+- **Query 10 – Statistics:** PostgreSQL scanned the relevant tables, aggregated the results, and joined the counts to the family trees. It returned four rows and took approximately **0.278 ms**.
+
+Two candidate indexes were also tested temporarily:
+
+- `tree_members(family_tree_id)`, intended to support retrieving members belonging to one tree.
+- `tree_relationships(child_tree_member_id)`, intended to support retrieving the parents of a member.
+
+With the current dataset, PostgreSQL continued to favour sequential scans. The measured execution times did not demonstrate a meaningful performance improvement, so both test indexes were dropped. The original index configuration was retained.
+
+The conclusion is that the current dataset is too small to justify adding indexes solely for performance. The analysis nevertheless identified potential indexes to evaluate if the database grows significantly, particularly on frequently filtered columns such as `family_tree_id` and `child_tree_member_id`.
+
+**Evidence to include:**
+- *Figure 8 – Query 1 execution plan:* `EXPLAIN ANALYZE` showing the sequential scan and execution time.
+- *Figure 9 – Query 7 execution plan:* joins and index lookups used to derive siblings.
+- *Figure 10 – Index comparison:* before-and-after execution results for the two temporary indexes, if the original measurements are available.
+- The screenshots should show the SQL query and its execution plan or result together where possible.
+
+### 6.6 Backup and Restore Validation
+
+A logical backup of the `novera` database was created using PostgreSQL's `pg_dump` utility in custom format.
+
+The resulting archive was named `novera_2026-12-09.backup` and had a size of **23,326 bytes**. Its contents were inspected with `pg_restore --list` before attempting a restore.
+
+The archive inspection confirmed that it contained the expected database objects and data, including:
+- Seven tables and their data.
+- Seven identity sequences.
+- Fourteen constraints.
+- Eight foreign keys.
+- The `admin_unicity` index.
+- Access-control entries included in the database dump.
+
+The restore procedure was then tested against a separate, empty database named `novera_restore_test`, rather than overwriting the original database.
+
+After restoration, the table counts were checked again:
+
+| Table | Restored rows |
+|---|---:|
+| `customers` | 6 |
+| `family_trees` | 4 |
+| `tree_memberships` | 8 |
+| `individuals` | 24 |
+| `tree_members` | 28 |
+| `tree_relationships` | 30 |
+| `tree_marriages` | 9 |
+| **Total** | **109** |
+
+The restored database also contained the `admin_unicity` index and the expected foreign keys. A functional query joining `tree_memberships` and `customers` was executed against the restored database. It returned the expected collaborators for family tree 1: Alice with the `admin` role and Bob with the `co-admin` role.
+
+The restore therefore recovered both the seeded data and the checked structural elements needed for the tested query.
+
+**Evidence to include:**
+- *Figure 11 – Backup creation:* PowerShell output showing the successful `pg_dump` command.
+- *Figure 12 – Archive inspection:* `pg_restore --list` output showing the archive contents.
+- *Figure 13 – Restore operation:* PowerShell output showing the successful restore into `novera_restore_test`.
+- *Figure 14 – Restored data verification:* table counts from the restored database.
+- *Figure 15 – Functional restore test:* query result showing Alice as administrator and Bob as co-administrator.
+
+### 6.7 Overall Validation Summary
+
+The tests confirmed the following results:
+
+| Area | Validation performed | Result |
+|---|---|---|
+| Database structure | Seven tables and their constraints checked. | Expected structure present. |
+| Seed data | Row counts checked across all tables. | 109 records loaded as expected. |
+| Data integrity | Partial unique index tested with a conflicting administrator assignment. | Second administrator assignment prevented. |
+| SQL queries | Ten queries executed and their results checked. | All ten queries verified. |
+| Access control | Read-only and read/write accounts tested with permitted and prohibited operations. | Configured permissions behaved as expected. |
+| Performance | Execution plans analysed and two candidate indexes tested temporarily. | No additional index retained for the small dataset. |
+| Backup and restore | Custom-format backup inspected, restored to a separate database, and checked. | Data and tested structural elements recovered successfully. |
+
+These results validate the database implementation and the operations tested within this laboratory. They do not demonstrate application-level authorization, large-scale performance, automated backup procedures, point-in-time recovery, or business rules explicitly assigned to an application layer. Those remain outside the implemented scope.
 
 ---
 
@@ -485,12 +615,13 @@ The initial index configuration was restored. The results demonstrate query plan
     └── admin_unicity.sql
 ```
 
-| Directory  | Purpose                                                     |
-|------------|-------------------------------------------------------------|
+| Directory  | Purpose                                                    |
+|------------|------------------------------------------------------------|
+| `backups/` | Tested PostgreSQL logical backup                           |
+| `docs/`    | Detailed data model, security and operations documentation |
+| `images/`  | Screenshots and illustration images                        |
 | `sql/`     | Database structure, demonstration data and business queries |
 | `tests/`   | SQL integrity test                                          |
-| `docs/`    | Detailed data model, security and operations documentation  |
-| `backups/` | Tested PostgreSQL logical backup                            |
 
 ---
 
