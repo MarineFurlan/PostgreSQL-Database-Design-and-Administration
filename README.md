@@ -293,7 +293,7 @@ For example, additional roles could be considered:
 | Application runtime | Role dedicated to the application                                                                 | Only the table and operation privileges required by the application feature |
 | Reporting           | Accessing data for reporting or analytics services                                                | `SELECT` on relevant tables                                                 |
 | Database migration  | Role used by deployment processes to create or modify database objects during schema updates      | `SELECT` `INSERT` `UPDATE` `DELETE` `CREATE` on database objects            |
-| Backup              | Dedicated to database backup operations,                                                          | Only the privileges required by the selected backup strategy                |
+| Backup              | Dedicated to database backup operations                                                           | Only the privileges required by the selected backup strategy                |
 | Monitoring          | Provides access to the database statistics and monitoring information needed by operational tools |                                                                             |
 These roles would not necessarily correspond to individual human users. They would represent distinct technical responsibilities and could be assigned to dedicated service accounts.
 
@@ -552,11 +552,11 @@ Results were in line with expectations for both read and write accounts.
 
 | Test performed | `novera_test_read`                                 | `novera_test_write`                                  |
 |----------------|----------------------------------------------------|------------------------------------------------------|
-| Read           | [SUCCESS](images/rbac_readaccount_readresult.jpg)  | [SUCCESS](images/rbac_writeaccount_readresult.jpg)   |
-| Write          | [FAIL](images/rbac_readaccount_writeresult.jpg)    | [SUCCESS](images/rbac_writeaccount_writeresult.jpg)  |
-| Update         | [FAIL](images/rbac_readaccount_updateresult.jpg)   | [SUCCESS](images/rbac_writeaccount_updateresult.jpg) |
-| Delete         | [FAIL](images/rbac_readaccount_deleteresult.jpg)   | [SUCCESS](images/rbac_writeaccount_deleteresult.jpg) |
-| Create table   | [FAIL](images/rbac_readaccount_createresult.jpg)   | [FAIL](images/rbac_writeaccount_createresult.jpg)    |
+| Read           | [ALLOWED](images/rbac_readaccount_readresult.jpg)  | [ALLOWED](images/rbac_writeaccount_readresult.jpg)   |
+| Write          | [DENIED](images/rbac_readaccount_writeresult.jpg)  | [ALLOWED](images/rbac_writeaccount_writeresult.jpg)  |
+| Update         | [DENIED](images/rbac_readaccount_updateresult.jpg) | [ALLOWED](images/rbac_writeaccount_updateresult.jpg) |
+| Delete         | [DENIED](images/rbac_readaccount_deleteresult.jpg) | [ALLOWED](images/rbac_writeaccount_deleteresult.jpg) |
+| Create table   | [DENIED](images/rbac_readaccount_createresult.jpg) | [DENIED](images/rbac_writeaccount_createresult.jpg)  |
 
 <br/>
 <br/>
@@ -594,8 +594,6 @@ Name                     Length LastWriteTime
 novera_2026-12-09.backup  23326 09/12/2026 11:47:19
 ```
 </details>
-
-<br/>
 
 <details>
 <summary><strong>Archive Inspection</strong></summary>
@@ -676,8 +674,6 @@ It confirmed the presence of the expected database objects, including:
 
 </details>
 
-<br/>
-
 <details>
 <summary><strong>Restore Procedure</strong></summary>
 
@@ -685,8 +681,6 @@ To avoid overwriting the original database, the restore operation was tested aga
 
 The restore operation completed without errors.
 </details>
-
-<br/>
 
 <details>
 <summary><strong>Post-Restore Validation</strong></summary>
@@ -740,8 +734,6 @@ The tests confirmed the following results:
 | Performance        | Execution plans analysed and two candidate indexes tested temporarily.             | No additional index retained for the small dataset.         |
 | Backup and restore | Custom-format backup inspected, restored to a separate database, and checked.      | Data and tested structural elements recovered successfully. |
 
-These results validate the database implementation and the operations tested within this laboratory. They do not demonstrate application-level authorization, large-scale performance, automated backup procedures, point-in-time recovery, or business rules explicitly assigned to an application layer. Those remain outside the implemented scope.
-
 ---
 
 ## 7. Repository Structure
@@ -756,17 +748,15 @@ These results validate the database implementation and the operations tested wit
 │   ├── operations.md
 │   └── security.md
 ├── images/
-│   ├── 3_family_trees.jpg
-│   ├── Familytree_Bernard.png
-│   ├── Familytree_Extended.png
-│   ├── Familytree_Bernard.png
-│   └── Logical_design_novera.png
+│   └── [...]
 ├── sql/
 │   ├── 01_tables.sql
 │   ├── 02_seed_data.sql
 │   └── 03_queries.sql
 └── tests/
-    └── admin_unicity.sql
+    ├── access_control.sql
+    ├── admin_unicity.sql
+    └── backup.ps1
 ```
 
 | Directory  | Purpose                                                     |
@@ -775,7 +765,7 @@ These results validate the database implementation and the operations tested wit
 | `docs/`    | Detailed data model, security and operations documentation  |
 | `images/`  | Screenshots and illustration images                         |
 | `sql/`     | Database structure, demonstration data and business queries |
-| `tests/`   | SQL integrity test                                          |
+| `tests/`   | Validation tests                                            |
 
 ---
 
