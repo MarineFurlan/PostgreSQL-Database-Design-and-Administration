@@ -535,7 +535,7 @@ The tests covered the main operations expected from the data model:
 | 9     | Search for a person by first or last name within a tree.  | [SUCCESS](images/query_09_result.jpg) |
 | 10    | Retrieve statistics for all family trees.                 | [SUCCESS](images/query_10_result.jpg) |
 
-
+<br/>
 <br/>
 
 ### 6.4 Access Control Validation
@@ -574,43 +574,154 @@ In such a scenario, the process would begin by establishing a performance baseli
 
 ### 6.6 Backup and Restore Validation
 
-A logical backup of the `novera` database was created using PostgreSQL's `pg_dump` utility in custom format.
+A backup and restore procedure was performed to verify that the `novera` database could be exported, restored, and used independently of the original database.
+It follows 4 steps detailed below using command referenced in [tests/backup.ps1](tests/backup.ps1).
 
-The resulting archive was named `novera_2026-12-09.backup` and had a size of **23,326 bytes**. Its contents were inspected with `pg_restore --list` before attempting a restore.
+<details>
+<summary><strong>Backup Creation</strong></summary>
 
-The archive inspection confirmed that it contained the expected database objects and data, including:
+A logical backup was created using PostgreSQL's `pg_dump` utility in custom format (`-F c`), with the technical administrator account.
+
+The custom format was selected because it provides:
+- Compression to reduce archive size.
+- Selective restoration of database objects.
+- Archive inspection using `pg_restore --list`.
+
+The generated file was then checked using PowerShell :
+```pwsh
+Name                     Length LastWriteTime      
+----                     ------ -------------      
+novera_2026-12-09.backup  23326 09/12/2026 11:47:19
+```
+</details>
+
+<br/>
+
+<details>
+<summary><strong>Archive Inspection</strong></summary>
+
+Before restoring the database, the archive contents were inspected with `pg_restore`.  
+It confirmed the presence of the expected database objects, including:
 - Seven tables and their data.
 - Seven identity sequences.
 - Fourteen constraints.
 - Eight foreign keys.
 - The `admin_unicity` index.
-- Access-control entries included in the database dump.
+- Access-control entries (ACLs).
 
-The restore procedure was then tested against a separate, empty database named `novera_restore_test`, rather than overwriting the original database.
+<details>
+<summary>See command result</summary>
 
-After restoration, the table counts were checked again:
+```pwsh
+5093; 0 0 ACL - SCHEMA public pg_database_owner
+220; 1259 16841 TABLE public customers postgres
+5094; 0 0 ACL public TABLE customers postgres
+219; 1259 16840 SEQUENCE public customers_customer_id_seq postgres
+224; 1259 16861 TABLE public family_trees postgres
+5095; 0 0 ACL public TABLE family_trees postgres
+223; 1259 16860 SEQUENCE public family_trees_family_tree_id_seq postgres
+222; 1259 16854 TABLE public individuals postgres
+5096; 0 0 ACL public TABLE individuals postgres
+221; 1259 16853 SEQUENCE public individuals_individual_id_seq postgres
+232; 1259 16949 TABLE public tree_marriages postgres
+5097; 0 0 ACL public TABLE tree_marriages postgres
+231; 1259 16948 SEQUENCE public tree_marriages_tree_marriage_id_seq postgres
+228; 1259 16899 TABLE public tree_members postgres
+5098; 0 0 ACL public TABLE tree_members postgres
+227; 1259 16898 SEQUENCE public tree_members_tree_member_id_seq postgres
+226; 1259 16873 TABLE public tree_memberships postgres
+5099; 0 0 ACL public TABLE tree_memberships postgres
+225; 1259 16872 SEQUENCE public tree_memberships_tree_membership_id_seq postgres
+230; 1259 16926 TABLE public tree_relationships postgres
+5100; 0 0 ACL public TABLE tree_relationships postgres
+229; 1259 16925 SEQUENCE public tree_relationships_tree_relationship_id_seq postgres
+5074; 0 16841 TABLE DATA public customers postgres
+5078; 0 16861 TABLE DATA public family_trees postgres
+5076; 0 16854 TABLE DATA public individuals postgres
+5086; 0 16949 TABLE DATA public tree_marriages postgres
+5082; 0 16899 TABLE DATA public tree_members postgres
+5080; 0 16873 TABLE DATA public tree_memberships postgres
+5084; 0 16926 TABLE DATA public tree_relationships postgres
+5101; 0 0 SEQUENCE SET public customers_customer_id_seq postgres
+5102; 0 0 SEQUENCE SET public family_trees_family_tree_id_seq postgres
+5103; 0 0 SEQUENCE SET public individuals_individual_id_seq postgres
+5104; 0 0 SEQUENCE SET public tree_marriages_tree_marriage_id_seq postgres
+5105; 0 0 SEQUENCE SET public tree_members_tree_member_id_seq postgres
+5106; 0 0 SEQUENCE SET public tree_memberships_tree_membership_id_seq postgres
+5107; 0 0 SEQUENCE SET public tree_relationships_tree_relationship_id_seq postgres
+4892; 2606 16852 CONSTRAINT public customers customers_email_key postgres
+4894; 2606 16850 CONSTRAINT public customers customers_pkey postgres
+4898; 2606 16871 CONSTRAINT public family_trees family_trees_pkey postgres
+4896; 2606 16859 CONSTRAINT public individuals individuals_pkey postgres
+4915; 2606 16962 CONSTRAINT public tree_marriages tree_marriages_husband_tree_member_id_wife_tree_member_id_key postgres
+4917; 2606 16960 CONSTRAINT public tree_marriages tree_marriages_pkey postgres
+4905; 2606 16914 CONSTRAINT public tree_members tree_members_individual_id_family_tree_id_key postgres
+4907; 2606 16910 CONSTRAINT public tree_members tree_members_pkey postgres
+4901; 2606 16886 CONSTRAINT public tree_memberships tree_memberships_customer_id_family_tree_id_key postgres
+4903; 2606 16884 CONSTRAINT public tree_memberships tree_memberships_pkey postgres
+4911; 2606 16937 CONSTRAINT public tree_relationships tree_relationships_parent_tree_member_id_child_tree_member__key postgres
+4913; 2606 16935 CONSTRAINT public tree_relationships tree_relationships_pkey postgres
+4909; 2606 16912 CONSTRAINT public tree_members uq_tree_members_member_tree postgres
+4899; 1259 16897 INDEX public admin_unicity postgres
+4922; 2606 16943 FK CONSTRAINT public tree_relationships fk_tree_members_same_tree_id_child postgres
+4924; 2606 16963 FK CONSTRAINT public tree_marriages fk_tree_members_same_tree_id_husband postgres
+4923; 2606 16938 FK CONSTRAINT public tree_relationships fk_tree_members_same_tree_id_parent postgres
+4925; 2606 16968 FK CONSTRAINT public tree_marriages fk_tree_members_same_tree_id_wife postgres
+4920; 2606 16920 FK CONSTRAINT public tree_members tree_members_family_tree_id_fkey postgres
+4921; 2606 16915 FK CONSTRAINT public tree_members tree_members_individual_id_fkey postgres
+4918; 2606 16887 FK CONSTRAINT public tree_memberships tree_memberships_customer_id_fkey postgres
+4919; 2606 16892 FK CONSTRAINT public tree_memberships tree_memberships_family_tree_id_fkey postgres
+```
+</details>
 
-| Table                | Restored rows |
-|----------------------|--------------:|
-| `customers`          |             6 |
-| `family_trees`       |             4 |
-| `tree_memberships`   |             8 |
-| `individuals`        |            24 |
-| `tree_members`       |            28 |
-| `tree_relationships` |            30 |
-| `tree_marriages`     |             9 |
-| **Total**            |       **109** |
+</details>
 
-The restored database also contained the `admin_unicity` index and the expected foreign keys. A functional query joining `tree_memberships` and `customers` was executed against the restored database. It returned the expected collaborators for family tree 1: Alice with the `admin` role and Bob with the `co-admin` role.
+<br/>
 
-The restore therefore recovered both the seeded data and the checked structural elements needed for the tested query.
+<details>
+<summary><strong>Restore Procedure</strong></summary>
 
-**Evidence to include:**
-- *Figure 11 – Backup creation:* PowerShell output showing the successful `pg_dump` command.
-- *Figure 12 – Archive inspection:* `pg_restore --list` output showing the archive contents.
-- *Figure 13 – Restore operation:* PowerShell output showing the successful restore into `novera_restore_test`.
-- *Figure 14 – Restored data verification:* table counts from the restored database.
-- *Figure 15 – Functional restore test:* query result showing Alice as administrator and Bob as co-administrator.
+To avoid overwriting the original database, the restore operation was tested against a separate, empty database named `novera_restore_test`.
+
+The restore operation completed without errors.
+</details>
+
+<br/>
+
+<details>
+<summary><strong>Post-Restore Validation</strong></summary>
+
+After restoration, the number of records in each table was checked and compared with the original database.
+
+<details>
+<summary>See count result</summary>
+
+![backup_restore_count.jpg](images/backup_restore_count.jpg)
+</details>
+
+All table counts matched the original dataset.  
+The structural elements were also checked: the restored database contained the `admin_unicity` index and the expected foreign keys.
+
+Finally, a functional query joining `tree_memberships` and `customers` was executed against `novera_restore_test`. It returned the expected collaborators for family tree 1:
+
+```sql
+SELECT
+    c.customer_id,
+    c.email,
+    tm.role
+FROM tree_memberships tm
+JOIN customers c
+    ON tm.customer_id = c.customer_id
+WHERE tm.family_tree_id = 1
+ORDER BY tm.role;
+```
+<details>
+<summary>See result</summary>
+</details>
+![backup_restore_admin.jpg](images/backup_restore_admin.jpg)
+</details>
+
+This final check confirmed that the restored data could also be queried through the expected relationships.
 
 <br/>
 <br/>
