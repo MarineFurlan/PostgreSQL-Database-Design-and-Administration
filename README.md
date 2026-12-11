@@ -399,6 +399,7 @@ The complete commands, verification results and operational limitations are docu
 
 The Novera database was validated through SQL execution, integrity checks, access-control tests, query analysis, and a complete backup and restore procedure. The tests were performed against the PostgreSQL database using DBeaver and PowerShell.
 
+<br/>
 
 ### 6.1 Database Structure and Seed Data
 
@@ -476,6 +477,9 @@ from total;
 
 The resulting counts matched the expected dataset. The four family trees were present, including one tree without genealogical members, as intended by the data model.
 
+<br/>
+<br/>
+
 ### 6.2 Data Integrity Test: Administrator Uniqueness
 
 A dedicated SQL test was created in `tests/admin_unicity.sql` to verify the partial unique index `admin_unicity`.
@@ -509,6 +513,8 @@ The test runs inside a transaction and follows this sequence:
 ![admin_unicity_count.jpg](images/admin_unicity_count.jpg)
 </details>
 
+<br/>
+<br/>
 
 ### 6.3 SQL Query Validation
 
@@ -529,6 +535,9 @@ The tests covered the main operations expected from the data model:
 | 9     | Search for a person by first or last name within a tree.  | [SUCCESS](images/query_09_result.jpg) |
 | 10    | Retrieve statistics for all family trees.                 | [SUCCESS](images/query_10_result.jpg) |
 
+
+<br/>
+
 ### 6.4 Access Control Validation
 
 The access-control configuration was tested using two separate login accounts assigned to different functional roles.
@@ -536,32 +545,82 @@ The access-control configuration was tested using two separate login accounts as
 - `novera_test_read` was assigned to `novera_app_read`.
 - `novera_test_write` was assigned to `novera_app_write`.
 
-The tests were performed by connecting to the database with each account and attempting both permitted and prohibited operations.
+The tests were performed by connecting to the database with each account and attempting both permitted and prohibited operations listed below.
 
-**Read-only account (`novera_test_read`):**
+<details>
+<summary>Read query</summary>
 
-1. Executed a `SELECT` query on `customers`: access was granted and the customer records were returned.
-2. Attempted an `INSERT` into `customers`: PostgreSQL rejected the operation with a permission error.
-3. Attempted `UPDATE` and `DELETE` operations: both were rejected.
-4. Attempted to create a table in the `public` schema: PostgreSQL rejected the operation.
+```sql
+SELECT * 
+FROM public.customers;
+```
+</details>
 
-**Read/write account (`novera_test_write`):**
+<details>
+<summary>Write query</summary>
 
-1. Executed a `SELECT` query: access was granted.
-2. Inserted a test customer: the operation succeeded and a new customer record was created.
-3. Updated the test customer's email address: the operation succeeded.
-4. Deleted the test customer: the operation succeeded.
-5. Attempted to create a table in the `public` schema: PostgreSQL rejected the operation because the account did not have schema creation privileges.
+```sql
+INSERT INTO public.customers (
+    email,
+    password_hash)
+VALUES (
+    'security-test@novera.local',
+    'temporary-hash') 
+RETURNING
+    customer_id,
+    email;	
+```
+</details>
 
-The tests confirmed the intended separation: the read-only account could retrieve data but could not modify it, while the read/write account could perform the four granted data operations. Neither account could create database objects in the `public` schema.
+<details>
+<summary>Update query</summary>
 
-The temporary customer used for the write test was deleted afterwards.
+```sql
+UPDATE public.customers
+SET email = 'security-test-updated@novera.local' 
+WHERE customer_id = 9 
+RETURNING 
+    customer_id,
+    email;	
+```
+</details>
 
-**Evidence to include:**
-- *Figure 5 – Read-only access:* successful `SELECT` result and a rejected write operation.
-- *Figure 6 – Read/write access:* successful `INSERT`, `UPDATE`, and `DELETE` operations.
-- *Figure 7 – Schema protection:* rejected `CREATE TABLE` operation.
-- If available, include DBeaver connection details showing which test account was used for each test. Do not expose account passwords.
+<details>
+<summary>Delete query</summary>
+
+```sql
+DELETE FROM public.customers
+WHERE customer_id = 9
+RETURNING 
+    customer_id,
+    email;	
+```
+</details>
+
+<details>
+<summary>Create table query</summary>
+
+```sql
+CREATE TABLE public.security_test ( id INTEGER);	
+```
+</details>
+
+
+Results were in line with expectations for both read and write accounts.  
+
+
+| Test performed | `novera_test_read`                                 | `novera_test_write`                                  |
+|----------------|----------------------------------------------------|------------------------------------------------------|
+| Read           | [SUCCESS](images/rbac_readaccount_readresult.jpg)  | [SUCCESS](images/rbac_writeaccount_readresult.jpg)   |
+| Write          | [FAIL](images/rbac_readaccount_writeresult.jpg)    | [SUCCESS](images/rbac_writeaccount_writeresult.jpg)  |
+| Update         | [FAIL](images/rbac_readaccount_updateresult.jpg)   | [SUCCESS](images/rbac_writeaccount_updateresult.jpg) |
+| Delete         | [FAIL](images/rbac_readaccount_deleteresult.jpg)   | [SUCCESS](images/rbac_writeaccount_deleteresult.jpg) |
+| Create table   | [FAIL](images/rbac_readaccount_createresult.jpg)   | [FAIL](images/rbac_writeaccount_createresult.jpg)    |
+
+<br/>
+
+
+
 
 ### 6.5 Performance Analysis
 
