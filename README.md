@@ -408,6 +408,20 @@ The resulting structure was checked against the expected data model, including t
 The seed script was then executed against the empty database.
 The resulting row counts were checked to confirm that the expected dataset had been loaded.
 
+| Table                | Expected rows | Result  |
+|----------------------|--------------:|---------|
+| `customers`          |             6 | 6       |
+| `family_trees`       |             4 | 4       |
+| `tree_memberships`   |             8 | 8       |
+| `individuals`        |            24 | 24      |
+| `tree_members`       |            28 | 28      |
+| `tree_relationships` |            30 | 30      |
+| `tree_marriages`     |             9 | 9       |
+| **Total**            |       **109** | **109** |
+
+<details>
+<summary>See test query</summary>
+
 ```sql
 with total as (
     SELECT
@@ -452,22 +466,15 @@ select
     sum(total_records)
 from total;
 ```
+</details>
 
-| Table                | Expected rows | Result  |
-|----------------------|--------------:|---------|
-| `customers`          |             6 | 6       |
-| `family_trees`       |             4 | 4       |
-| `tree_memberships`   |             8 | 8       |
-| `individuals`        |            24 | 24      |
-| `tree_members`       |            28 | 28      |
-| `tree_relationships` |            30 | 30      |
-| `tree_marriages`     |             9 | 9       |
-| **Total**            |       **109** | **109** |
+<details>
+<summary>See test results screenshot</summary>
+
+![total_dataset.jpg](images/total_dataset.jpg)
+</details>
 
 The resulting counts matched the expected dataset. The four family trees were present, including one tree without genealogical members, as intended by the data model.
-
-**Evidence to include:**
-- *Figure 2 – Seed data verification:* SQL query results showing the row count of each table.
 
 ### 6.2 Data Integrity Test: Administrator Uniqueness
 
@@ -482,13 +489,26 @@ The test runs inside a transaction and follows this sequence:
 5. Counts the administrator memberships for the test tree.
 6. Rolls back the transaction to avoid retaining test data.
 
-The final count was **one administrator**. The second administrator membership was not inserted because it conflicted with the partial unique index.
+[Go to admin_unicity code](tests/admin_unicity.sql)
 
-This test confirms that the database prevents more than one administrator from being assigned to the same tree. It does not prove that every tree must always have an administrator: the index does not enforce the minimum of one administrator.
+<details>
+<summary>The first admin is well created.</summary>
 
-**Evidence to include:**
-- *Figure 3 – Administrator uniqueness test:* SQL script execution and result showing an administrator count of `1`.
-- Alternatively, include the relevant query result and the contents of `tests/admin_unicity.sql`.
+![admin_unicity_1stadmin.jpg](images/admin_unicity_1stadmin.jpg)
+</details>
+
+<details>
+<summary>The second administrator membership was not inserted because it conflicted with the partial unique index.</summary>
+
+![admin_unicity_2ndadmin.jpg](images/admin_unicity_2ndadmin.jpg)
+</details>
+
+<details>
+<summary>The final count was <strong>one administrator</strong>.</summary>
+
+![admin_unicity_count.jpg](images/admin_unicity_count.jpg)
+</details>
+
 
 ### 6.3 SQL Query Validation
 
