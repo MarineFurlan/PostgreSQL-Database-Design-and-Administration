@@ -409,23 +409,47 @@ The seed script was then executed against the empty database.
 The resulting row counts were checked to confirm that the expected dataset had been loaded.
 
 ```sql
-with total as (SELECT 'customers' AS table_name, COUNT(*) AS total_records FROM customers
+with total as (
+    SELECT
+        'customers' AS table_name,
+         COUNT(*) AS total_records
+     FROM customers
 UNION ALL
-SELECT 'family_trees', COUNT(*) FROM family_trees
+    SELECT 
+        'family_trees',
+         COUNT(*)
+    FROM family_trees
 UNION ALL
-SELECT 'tree_memberships', COUNT(*) FROM tree_memberships
+    SELECT 
+        'tree_memberships',
+        COUNT(*)
+    FROM tree_memberships
 UNION ALL
-SELECT 'individuals', COUNT(*) FROM individuals
+    SELECT 
+        'individuals', 
+        COUNT(*) 
+    FROM individuals
 UNION ALL
-SELECT 'tree_members', COUNT(*) FROM tree_members
+    SELECT 
+        'tree_members', 
+        COUNT(*) 
+    FROM tree_members
 UNION ALL
-SELECT 'tree_relationships', COUNT(*) FROM tree_relationships
+    SELECT
+        'tree_relationships',
+        COUNT(*)
+    FROM tree_relationships
 UNION ALL
-SELECT 'tree_marriages', COUNT(*) FROM tree_marriages)
+    SELECT 
+        'tree_marriages',
+        COUNT(*)
+    FROM tree_marriages)
 select *
 from total
 union all
-select 'TOTAL', sum(total_records)
+select 
+    'TOTAL',
+    sum(total_records)
 from total;
 ```
 
