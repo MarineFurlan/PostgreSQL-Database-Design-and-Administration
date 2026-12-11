@@ -529,12 +529,6 @@ The tests covered the main operations expected from the data model:
 | 9     | Search for a person by first or last name within a tree.  | [SUCCESS](images/query_09_result.jpg) |
 | 10    | Retrieve statistics for all family trees.                 | [SUCCESS](images/query_10_result.jpg) |
 
-All ten queries were executed and their results checked in DBeaver. The tests covered filtering, joins, aggregation, common table expressions, derived relationships, and case-insensitive search.
-
-**Evidence to include:**
-- *Figure 4 – Query validation examples:* DBeaver screenshots showing representative results for queries 1, 3, 5, 7, 8, and 10.
-- The complete `sql/03_queries.sql` file can be referenced as the source of all ten queries. There is no need to include ten separate screenshots if the selected examples demonstrate the different query patterns.
-
 ### 6.4 Access Control Validation
 
 The access-control configuration was tested using two separate login accounts assigned to different functional roles.
