@@ -512,22 +512,22 @@ The test runs inside a transaction and follows this sequence:
 
 ### 6.3 SQL Query Validation
 
-The ten queries developed in `sql/03_queries.sql` were executed and verified in DBeaver against the seeded database.
+The [ten queries](sql/03_queries.sql) developed were executed and verified in DBeaver against the seeded database.
 
 The tests covered the main operations expected from the data model:
 
-| Query | Test performed                                            | Validation result                                                                            |
-|-------|-----------------------------------------------------------|----------------------------------------------------------------------------------------------|
-| 1     | Retrieve all members belonging to a selected family tree. | Returned the members associated with the selected tree.                                      |
-| 2     | Retrieve a family tree with its member count.             | Returned tree information and the corresponding count.                                       |
-| 3     | Retrieve the customers collaborating on a tree.           | Returned the associated customers and their roles.                                           |
-| 4     | Retrieve the trees associated with a customer.            | Returned the customer's tree memberships.                                                    |
-| 5     | Retrieve the parents of a selected member.                | Returned the parent profiles linked through `tree_relationships`.                            |
-| 6     | Retrieve the children of a selected member.               | Returned the child profiles linked through `tree_relationships`.                             |
-| 7     | Retrieve the siblings of a selected member.               | Derived siblings through their shared parent relationships and excluded the selected member. |
-| 8     | Retrieve marriages for a family tree.                     | Returned marriage information with the corresponding husband and wife profiles.              |
-| 9     | Search for a person by first or last name within a tree.  | Returned matching profiles using case-insensitive search.                                    |
-| 10    | Retrieve statistics for all family trees.                 | Returned member, relationship, and marriage counts, including zero counts where applicable.  |
+| Query | Test performed                                            | Result                                                                                                |
+|-------|-----------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
+| 1     | Retrieve all members belonging to a selected family tree. | <details> <summary>SUCCESS</summary>    ![query_01_result.jpg](images/query_01_result.jpg) </details> |
+| 2     | Retrieve family trees' member count.                      | <details> <summary>SUCCESS</summary>    ![query_02_result.jpg](images/query_02_result.jpg) </details> |
+| 3     | Retrieve the customers collaborating on a tree.           | <details> <summary>SUCCESS</summary>    ![query_03_result.jpg](images/query_03_result.jpg) </details> |
+| 4     | Retrieve the trees associated with a customer.            | <details> <summary>SUCCESS</summary>    ![query_04_result.jpg](images/query_04_result.jpg) </details> |
+| 5     | Retrieve the parents of a selected member.                | <details> <summary>SUCCESS</summary>    ![query_05_result.jpg](images/query_05_result.jpg) </details> |
+| 6     | Retrieve the children of a selected member.               | <details> <summary>SUCCESS</summary>    ![query_06_result.jpg](images/query_06_result.jpg) </details> |
+| 7     | Retrieve the siblings of a selected member.               | <details> <summary>SUCCESS</summary>    ![query_07_result.jpg](images/query_07_result.jpg) </details> |
+| 8     | Retrieve marriages for a family tree.                     | <details> <summary>SUCCESS</summary>    ![query_08_result.jpg](images/query_08_result.jpg) </details> |
+| 9     | Search for a person by first or last name within a tree.  | <details> <summary>SUCCESS</summary>    ![query_09_result.jpg](images/query_09_result.jpg) </details> |
+| 10    | Retrieve statistics for all family trees.                 | <details> <summary>SUCCESS</summary>    ![query_10_result.jpg](images/query_10_result.jpg) </details> |
 
 All ten queries were executed and their results checked in DBeaver. The tests covered filtering, joins, aggregation, common table expressions, derived relationships, and case-insensitive search.
 
