@@ -31,7 +31,7 @@ UPDATE
 ----------------------------------------------------------------------
     UPDATE public.customers
 SET email = 'security-test-updated@novera.local'
-WHERE customer_id = 9
+WHERE customer_id = 20
 RETURNING
     customer_id,
     email;
@@ -43,7 +43,7 @@ RETURNING
 DELETE
 ----------------------------------------------------------------------
 DELETE FROM public.customers
-WHERE customer_id = 9
+WHERE customer_id = 20
 RETURNING
     customer_id,
     email;
