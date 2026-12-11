@@ -168,8 +168,8 @@ SELECT
 FROM tree_members
 WHERE family_tree_id = 1 -- Parameter supplied by the application
   AND (
-      first_name ILIKE '%Henri%'
-      OR last_name ILIKE '%Martin%'
+      first_name ILIKE '%henri%'
+      OR last_name ILIKE '%martin%'
   );
 
 
