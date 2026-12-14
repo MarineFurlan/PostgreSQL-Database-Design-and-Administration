@@ -792,13 +792,8 @@ These improvements are not part of the current implementation.
 ## 9. References
 
 - [PostgreSQL Documentation — Version 18](https://www.postgresql.org/docs/18/)
-- [PostgreSQL — Constraints](https://www.postgresql.org/docs/18/ddl-constraints.html)
-- [PostgreSQL — Indexes](https://www.postgresql.org/docs/18/indexes.html)
-- [PostgreSQL — EXPLAIN](https://www.postgresql.org/docs/18/using-explain.html)
-- [PostgreSQL — Database Roles](https://www.postgresql.org/docs/18/user-manag.html)
-- [PostgreSQL — pg_dump](https://www.postgresql.org/docs/18/app-pgdump.html)
-- [PostgreSQL — pg_restore](https://www.postgresql.org/docs/18/app-pgrestore.html)
 - [DBeaver Documentation](https://dbeaver.com/docs/dbeaver/)
+- [Myheritage plateform inspiration](https://www.myheritage.fr)
 
 <br>
 
