@@ -99,8 +99,10 @@ On a genealogy platform, different customers can create their own family trees a
 
 To address this, the individuals and tree_members tables serve two distinct purposes:
 
-- `individuals` represents a person's global identity within Novera.
-- `tree_members` stores that person's genealogical profile within a specific family tree.
+- `individuals`  maintains a global identity registry. Each person is assigned a unique individual_id, independently of any family tree.ra.
+- `tree_members` stores that person's genealogical profile within a specific family tree. Each profile has its own tree_member_id and references the corresponding global identity through individual_id.
+
+The individuals table therefore contains only the identifier needed to establish this global identity. Personal genealogical information and relationships are associated with tree-specific profiles rather than stored as a single shared profile.
 
 For example, Alice Martin appears in both the Martin and Bernard family trees. Both profiles reference the same global identity (`individual_id` = 5), but have separate `tree_member_id` values and genealogical relationships. Alice can therefore have different parents in each tree while remaining associated with the same global identity.
 
