@@ -105,12 +105,7 @@ For example, Alice Martin appears in both the Martin and Bernard family trees. B
 This global identity could also help Novera identify profiles that may represent the same person, even when they contain different information.  
 The application could then suggest possible corrections or matches to customers, while leaving the final decision entirely to them. Customers would remain free to maintain their own family tree without having to prove that their information is correct.
 
-<details>
-<summary>See the theoretical visual example</summary>
-
 ![individuals_vs_treemembers.jpg](images/individuals_vs_treemembers.jpg)
-
-</details>
 
 </details>
 
@@ -152,12 +147,8 @@ For instance, if John and Mary are the parents of Alice and Bob, the database st
 This representation allows a parent to be associated with multiple children without adding a separate column for every possible child or parent.  
 It also makes it possible to retrieve siblings by finding other children who share at least one parent. Sibling relationships do not need to be stored separately because they can be derived from the parent-child associations.
 
-<details>
-<summary>See visual model comparison</summary>
-
 ![example_tree_relationships_tables.jpg](images/example_tree_relationships_tables.jpg)
 
-</details>
 
 Marriage records are stored in a separate `tree_marriages` table because they represent a different type of relationship and contain their own attributes, such as marriage date, marriage place and divorce date.  
 For instance, if Alice marries David and later marries Michael, the database can store two separate marriage records for Alice without changing her genealogical profile.
