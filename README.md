@@ -133,27 +133,37 @@ This design also allows one customer to collaborate on multiple trees without du
 <details>
 <summary><strong>Relationship Modeling</strong></summary>
 
-Parent-child relationships are stored in a dedicated `tree_relationships` table rather than directly in the `tree_members` table.
+Parent-child relationships are stored in a dedicated `tree_relationships` table rather than directly in `tree_members`.
+This avoids creating a fixed number of parent or child columns, which would limit the number of possible relationships.
 
-One reason is that genealogical relationships are not simple attributes of an individual: a person can have multiple children, while a child can have up to two parents under the Novera business rules.
+**Poor design:**
 
-For instance, if John and Mary are the parents of Alice and Bob, the database stores four parent-child associations:
+| Parent | Child_01 | Child_02 | Child_03 | [...] | Child_12 |
+|---|---|---|---|---|---|
+| John | Alice | Peter | Emma | - | Georges |
+| Mary | Alice | Peter | Emma | - | Georges |
+| Maurice | Lucas | - | - | - | - |
+| Stephanie | Lucas | - | - | - | - |
 
-- John → Alice
-- Mary → Alice
-- John → Bob
-- Mary → Bob
+</br>
 
-This representation allows a parent to be associated with multiple children without adding a separate column for every possible child or parent.  
-It also makes it possible to retrieve siblings by finding other children who share at least one parent. Sibling relationships do not need to be stored separately because they can be derived from the parent-child associations.
+**Normalized design:**
 
-![example_tree_relationships_tables.jpg](images/example_tree_relationships_tables.jpg)
+| Relationship ID | Parent | Child |
+|---|---|---|
+| 1 | John | Alice |
+| 2 | Mary | Alice |
+| 3 | John | Peter |
+| 4 | Mary | Peter |
 
+This structure also allows siblings to be identified through shared parents, without storing sibling relationships separately.
 
-Marriage records are stored in a separate `tree_marriages` table because they represent a different type of relationship and contain their own attributes, such as marriage date, marriage place and divorce date.  
-For instance, if Alice marries David and later marries Michael, the database can store two separate marriage records for Alice without changing her genealogical profile.
+</br>
+</br>
 
-Separating these relationships keeps the model easier to extend and avoids mixing different types of genealogical associations in a single table.
+Marriage records are stored in a separate `tree_marriages` table because they have their own attributes, such as marriage and divorce dates and places. This also supports multiple marriages for the same person without modifying their genealogical profile.
+
+Separating these relationship types keeps the data model flexible and avoids mixing different types of information.
 </details>
 
 ---
