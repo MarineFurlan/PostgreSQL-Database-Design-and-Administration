@@ -772,9 +772,7 @@ The tests confirmed the following results:
 
 - The seed script depends on an empty database and insertion order.
 - Performance tests use a small demonstration dataset.
-- No large-scale performance benchmark has been performed.
 - Backup operations remain manual.
-- No automated backup retention or WAL archiving is configured.
 - Role and permission configuration was performed through DBeaver rather than maintained as a reproducible SQL deployment script.
 
 ### Potential Improvements
@@ -783,9 +781,6 @@ The tests confirmed the following results:
 - Evaluate additional indexes using representative production-scale workloads.
 - Automate backup scheduling and retention.
 - Configure and test WAL archiving and Point-in-Time Recovery.
-- Expand automated database integrity and regression testing.
-
-These improvements are not part of the current implementation.
 
 <br>
 
