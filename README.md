@@ -88,43 +88,48 @@ Below are the 3 family trees modeled in this project, actually containing data (
 
 This section presents the key design decisions behind the Novera data model.  
 It clarifies concepts that must not be confused, such as global individual identities and tree-specific member profiles, and explains how considerations regarding normalization principles and relationships between database keys shaped the design of a consistent, logical, and maintainable relational model.
+
 <details>
 <summary><strong>Difference between individuals and members</strong></summary>
 
-<br/>
+On a genealogy platform, different customers can create their own family trees and include the same person in multiple trees, potentially with different information. Without a clear separation between global identities and tree-specific profiles, the database could treat the same person as several unrelated individuals.
 
-On genealogy platforms, due to the customer creation of its own tree, a lot of error happens.  
-Therefore, the same person may appear in multiple family trees created by different customers.  
-Without a clear separation between global identities and tree-specific information, the database could store the same person as several unrelated individuals.
-
-To avoid this, the `individuals` and `tree_members` tables serve two distinct purposes:
+To address this, the individuals and tree_members tables serve two distinct purposes:
 
 - `individuals` represents a person's global identity within Novera.
 - `tree_members` stores that person's genealogical profile within a specific family tree.
 
-For instance, Alice Martin appears in both the Martin family tree and the Bernard family tree.  
-In the database, both profiles reference the same global identity (`individual_id = 5`), but each has its own `tree_member_id` and its own genealogical relationships.  
-Alice can therefore have different parents in the two trees while still being associated with the same global identity.
+For example, Alice Martin appears in both the Martin and Bernard family trees. Both profiles reference the same global identity (`individual_id` = 5), but have separate `tree_member_id` values and genealogical relationships. Alice can therefore have different parents in each tree while remaining associated with the same global identity.
 
-This separation avoids duplicating global identities while preserving the ability to represent different genealogical information depending on the family tree.
+**Theoretical application benefit:**  
+This global identity could also help Novera identify profiles that may represent the same person, even when they contain different information.  
+The application could then suggest possible corrections or matches to customers, while leaving the final decision entirely to them. Customers would remain free to maintain their own family tree without having to prove that their information is correct.
+
+<details>
+<summary>See the theoretical visual example</summary>
+
+![individuals_vs_treemembers.jpg](images/individuals_vs_treemembers.jpg)
+
 </details>
+
+</details>
+
 
 ---
 
 <details>
 <summary><strong>Difference between individuals and customers</strong></summary>
 
-<br/>
 
 Customer accounts and genealogical individuals represent two different concepts.
 
-A customer is someone who uses the Novera platform, whereas an individual is a person referenced in a family tree.  
-A customer does not necessarily have to appear in any family tree, and an individual represented in a tree does not necessarily have a Novera account.
+A `customer` is someone who uses the Novera platform, whereas an `individual` is a person referenced in a family tree.  
+A `customer` does not necessarily have to appear in any family tree, and an `individual` represented in a tree does not necessarily have a Novera account.
 
-Keeping Alice as example, she can be a customer who manages the Martin family tree without being represented as a genealogical member in that tree.  
-Conversely, her grandparents can appear in the tree without having any customer account.
+Keeping Alice as example, she can be a `customer` who manages the Martin family tree without being represented as a genealogical `member` in that tree.  
+Conversely, her grandparents can appear in the tree without having any `customer` account.
 
-The `tree_memberships` table was introduced to keep these concepts separate. It associates customer accounts with family trees and defines their collaboration roles through `admin` and `co-admin`.  
+The `tree_memberships` table was introduced to keep these concepts separate. It associates `customer` accounts with family trees and defines their collaboration roles through `admin` and `co-admin`.  
 This design also allows one customer to collaborate on multiple trees without duplicating customer account information.
 </details>
 
@@ -132,8 +137,6 @@ This design also allows one customer to collaborate on multiple trees without du
 
 <details>
 <summary><strong>Relationship Modeling</strong></summary>
-
-<br/>
 
 Parent-child relationships are stored in a dedicated `tree_relationships` table rather than directly in the `tree_members` table.
 
@@ -148,6 +151,13 @@ For instance, if John and Mary are the parents of Alice and Bob, the database st
 
 This representation allows a parent to be associated with multiple children without adding a separate column for every possible child or parent.  
 It also makes it possible to retrieve siblings by finding other children who share at least one parent. Sibling relationships do not need to be stored separately because they can be derived from the parent-child associations.
+
+<details>
+<summary>See visual model comparison</summary>
+
+![example_tree_relationships_tables.jpg](images/example_tree_relationships_tables.jpg)
+
+</details>
 
 Marriage records are stored in a separate `tree_marriages` table because they represent a different type of relationship and contain their own attributes, such as marriage date, marriage place and divorce date.  
 For instance, if Alice marries David and later marries Michael, the database can store two separate marriage records for Alice without changing her genealogical profile.
@@ -729,13 +739,17 @@ JOIN customers c
 WHERE tm.family_tree_id = 1
 ORDER BY tm.role;
 ```
+
+
 <details>
 <summary>See result</summary>
-</details>
+
 ![backup_restore_admin.jpg](images/backup_restore_admin.jpg)
 </details>
 
 This final check confirmed that the restored data could also be queried through the expected relationships.
+
+</details>
 
 <br/>
 <br/>
