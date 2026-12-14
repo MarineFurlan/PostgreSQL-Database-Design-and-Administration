@@ -283,7 +283,7 @@ For example, additional roles could be considered:
 | Reporting           | Accessing data for reporting or analytics services                                                | `SELECT` on relevant tables                                                 |
 | Database migration  | Role used by deployment processes to create or modify database objects during schema updates      | `SELECT` `INSERT` `UPDATE` `DELETE` `CREATE` on database objects            |
 | Backup              | Dedicated to database backup operations                                                           | Only the privileges required by the selected backup strategy                |
-| Monitoring          | Provides access to the database statistics and monitoring information needed by operational tools |                                                                             |
+
 These roles would not necessarily correspond to individual human users. They would represent distinct technical responsibilities and could be assigned to dedicated service accounts.
 
 
