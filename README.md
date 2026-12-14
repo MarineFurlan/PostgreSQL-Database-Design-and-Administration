@@ -85,8 +85,9 @@ Below are the 3 family trees modeled in this project, actually containing data (
 
 ### 3.1 Key Design Decisions
 
-<br/>
 
+This section presents the key design decisions behind the Novera data model.  
+It clarifies concepts that must not be confused, such as global individual identities and tree-specific member profiles, and explains how considerations regarding normalization principles and relationships between database keys shaped the design of a consistent, logical, and maintainable relational model.
 <details>
 <summary><strong>Difference between individuals and members</strong></summary>
 
