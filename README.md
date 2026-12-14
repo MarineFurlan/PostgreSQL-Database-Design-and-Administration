@@ -113,6 +113,8 @@ This separation avoids duplicating global identities while preserving the abilit
 <details>
 <summary><strong>Difference between individuals and customers</strong></summary>
 
+<br/>
+
 Customer accounts and genealogical individuals represent two different concepts.
 
 A customer is someone who uses the Novera platform, whereas an individual is a person referenced in a family tree.  
@@ -129,6 +131,8 @@ This design also allows one customer to collaborate on multiple trees without du
 
 <details>
 <summary><strong>Relationship Modeling</strong></summary>
+
+<br/>
 
 Parent-child relationships are stored in a dedicated `tree_relationships` table rather than directly in the `tree_members` table.
 
@@ -155,6 +159,8 @@ Separating these relationships keeps the model easier to extend and avoids mixin
 <details>
 <summary><strong>Normalization</strong></summary>
 
+<br/>
+
 The model was developed using the principles of First, Second and Third Normal Forms (1NF, 2NF and 3NF). The objective was to reduce unnecessary duplication and ensure that each piece of information is stored in the appropriate place.
 
 For instance, customer email addresses are stored in `customers`, not repeated in every family tree membership.  
@@ -176,8 +182,12 @@ These decisions help prevent update anomalies, reduce redundant data and make re
 
 ### 3.2 Data Integrity and Business Rules
 
+<br/>
+
 <details>
 <summary><strong>Structural integrity constraints</strong></summary>
+
+<br/>
 
 To prevent invalid or inconsistent data from being stored in the database, the following mechanisms were used :
 
@@ -200,6 +210,8 @@ These mechanisms are evaluated by PostgreSQL when data is inserted or updated. I
 
 <details>
 <summary><strong>Application-level responsibilities</strong></summary>
+
+<br/>
 
 Some business rules require more than checking the values or references involved in a single database operation. They may depend on several records, the current state of a family tree, or a sequence of actions.
 
