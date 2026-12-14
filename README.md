@@ -770,8 +770,6 @@ The tests confirmed the following results:
 
 ### Current Limitations
 
-- No application layer or application-level authorization workflow has been implemented.
-- Complex genealogy validation remains outside the database scope.
 - The seed script depends on an empty database and insertion order.
 - Performance tests use a small demonstration dataset.
 - No large-scale performance benchmark has been performed.
@@ -781,8 +779,6 @@ The tests confirmed the following results:
 
 ### Potential Improvements
 
-- Develop an application layer with explicit authorization workflows.
-- Implement application-level genealogy validation.
 - Introduce reproducible SQL scripts for role and permission configuration.
 - Evaluate additional indexes using representative production-scale workloads.
 - Automate backup scheduling and retention.
