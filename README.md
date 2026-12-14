@@ -243,6 +243,8 @@ The following sections examine three important aspects of database administratio
 
 The objective is to explain why the current implementation is appropriate for its scope and how the architecture and operational practices would need to evolve as the database grows.
 
+<br>
+
 ### 5.1 Role Based Access Control
 
 The security architecture was designed around two principles: 
@@ -289,6 +291,8 @@ Finally, if private family trees require access restrictions at the individual r
 
 </details>
 
+<br>
+
 ### 5.2 Performance
 
 The demonstration dataset contains only a small number of records in each table.  
@@ -323,6 +327,8 @@ The `family_tree_id` index could also support other queries filtering members by
 
 In a production environment, index decisions should therefore be based on representative workloads, execution plans and measured performance. Additional indexes should only be retained when their benefits justify their storage and maintenance costs.
 </details>
+
+<br>
 
 ### 5.3 Backups
 
