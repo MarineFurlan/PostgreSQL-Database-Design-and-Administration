@@ -317,10 +317,6 @@ An index on `tree_relationships(child_tree_member_id)` could improve queries ret
 
 - **Marriage retrieval**  
 An index beginning with `family_tree_id` on `tree_marriages` could be considered if retrieving all marriages belonging to a specific tree becomes a frequent operation.
- 
-
-- **Tree-specific member retrieval**  
-The `family_tree_id` index could also support other queries filtering members by their tree, depending on their selectivity and execution plans.
 
 
 
@@ -400,7 +396,7 @@ The database schema was created and populated using the SQL scripts.
 The resulting structure was checked against the expected data model, including the seven tables, their different keys, constraints and the partial unique index.
 
 The seed script was then executed against the empty database.
-The resulting row counts were checked to confirm that the expected dataset had been loaded.
+The resulting row counts were checked with `resutling_db.sql` to confirm that the expected dataset had been loaded.
 
 | Table                | Expected rows | Result  |
 |----------------------|--------------:|---------|
@@ -413,54 +409,6 @@ The resulting row counts were checked to confirm that the expected dataset had b
 | `tree_marriages`     |             9 | 9       |
 | **Total**            |       **109** | **109** |
 
-<details>
-<summary>See test query</summary>
-
-```sql
-with total as (
-    SELECT
-        'customers' AS table_name,
-         COUNT(*) AS total_records
-     FROM customers
-UNION ALL
-    SELECT 
-        'family_trees',
-         COUNT(*)
-    FROM family_trees
-UNION ALL
-    SELECT 
-        'tree_memberships',
-        COUNT(*)
-    FROM tree_memberships
-UNION ALL
-    SELECT 
-        'individuals', 
-        COUNT(*) 
-    FROM individuals
-UNION ALL
-    SELECT 
-        'tree_members', 
-        COUNT(*) 
-    FROM tree_members
-UNION ALL
-    SELECT
-        'tree_relationships',
-        COUNT(*)
-    FROM tree_relationships
-UNION ALL
-    SELECT 
-        'tree_marriages',
-        COUNT(*)
-    FROM tree_marriages)
-select *
-from total
-union all
-select 
-    'TOTAL',
-    sum(total_records)
-from total;
-```
-</details>
 
 <details>
 <summary>See test results screenshot</summary>
@@ -753,6 +701,7 @@ The tests confirmed the following results:
 └── tests/
     ├── access_control.sql
     ├── admin_unicity.sql
+    ├── resulting_db.sql
     └── backup.ps1
 ```
 
