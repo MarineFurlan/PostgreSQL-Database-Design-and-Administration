@@ -183,7 +183,7 @@ However, some genealogy-specific rules require application logic and are intenti
 <details>
 <summary><strong>Database-level constraints</strong></summary>
 
-One representative example is the `admin_unicity` partial unique index, created on `tree_memberships`:
+One representative example is the `admin_unicity` partial unique index, defined on `tree_memberships`:
 
 ```sql
 CREATE UNIQUE INDEX admin_unicity
@@ -245,7 +245,7 @@ The objective is to explain why the current implementation is appropriate for it
 
 <br>
 
-### 5.1 Role Based Access Control
+### 5.1 Role-Based Access Control
 
 The security architecture was designed around two principles: 
 - Separating database administration from application access
@@ -329,7 +329,7 @@ In a production environment, index decisions should therefore be based on repres
 ### 5.3 Backups
 
 For the sake of the demonstration, a manual logical backup using PostgreSQL's `pg_dump` utility was used to then test recovery.  
-The Custom archive format (`-Fc`) was selected because it supports compression, archive inspection and flexible restoration through `pg_restore`.
+The custom archive format (`-Fc`) was selected because it supports compression, archive inspection and flexible restoration through `pg_restore`.
 
 The backup was restored into a separate database, `novera_restore_test`, to avoid modifying the original database during recovery testing.
 Go to the testing section
@@ -396,7 +396,7 @@ The database schema was created and populated using the SQL scripts.
 The resulting structure was checked against the expected data model, including the seven tables, their different keys, constraints and the partial unique index.
 
 The seed script was then executed against the empty database.
-The resulting row counts were checked with `resutling_db.sql` to confirm that the expected dataset had been loaded.
+The resulting row counts were checked with `resulting_db.sql` to confirm that the expected dataset had been loaded.
 
 | Table                | Expected rows | Result  |
 |----------------------|--------------:|---------|
@@ -437,7 +437,7 @@ The test runs inside a transaction and follows this sequence:
 [Go to admin_unicity code](tests/admin_unicity.sql)
 
 <details>
-<summary>The first admin is well created.</summary>
+<summary>The first admin was successfully inserted.</summary>
 
 ![admin_unicity_1stadmin.jpg](images/admin_unicity_1stadmin.jpg)
 </details>
@@ -463,18 +463,18 @@ The [ten queries](sql/03_queries.sql) developed were executed and verified in DB
 
 The tests covered the main operations expected from the data model:
 
-| Query | Test performed                                            | Result                                |
-|-------|-----------------------------------------------------------|---------------------------------------|
-| 1     | Retrieve all members belonging to a selected family tree. | [SUCCESS](images/query_01_result.jpg) |
-| 2     | Retrieve family trees' member count.                      | [SUCCESS](images/query_02_result.jpg) |
-| 3     | Retrieve the customers collaborating on a tree.           | [SUCCESS](images/query_03_result.jpg) |
-| 4     | Retrieve the trees associated with a customer.            | [SUCCESS](images/query_04_result.jpg) |
-| 5     | Retrieve the parents of a selected member.                | [SUCCESS](images/query_05_result.jpg) |
-| 6     | Retrieve the children of a selected member.               | [SUCCESS](images/query_06_result.jpg) |
-| 7     | Retrieve the siblings of a selected member.               | [SUCCESS](images/query_07_result.jpg) |
-| 8     | Retrieve marriages for a family tree.                     | [SUCCESS](images/query_08_result.jpg) |
-| 9     | Search for a person by first or last name within a tree.  | [SUCCESS](images/query_09_result.jpg) |
-| 10    | Retrieve statistics for all family trees.                 | [SUCCESS](images/query_10_result.jpg) |
+| Query | Test performed                                            | Result                                    |
+|-------|-----------------------------------------------------------|-------------------------------------------|
+| 1     | Retrieve all members belonging to a selected family tree. | [View result](images/query_01_result.jpg) |
+| 2     | Retrieve the member count for each family tree.           | [View result](images/query_02_result.jpg) |
+| 3     | Retrieve the customers collaborating on a tree.           | [View result](images/query_03_result.jpg) |
+| 4     | Retrieve the trees associated with a customer.            | [View result](images/query_04_result.jpg) |
+| 5     | Retrieve the parents of a selected member.                | [View result](images/query_05_result.jpg) |
+| 6     | Retrieve the children of a selected member.               | [View result](images/query_06_result.jpg) |
+| 7     | Retrieve the siblings of a selected member.               | [View result](images/query_07_result.jpg) |
+| 8     | Retrieve marriages for a family tree.                     | [View result](images/query_08_result.jpg) |
+| 9     | Search for a person by first or last name within a tree.  | [View result](images/query_09_result.jpg) |
+| 10    | Retrieve statistics for all family trees.                 | [View result](images/query_10_result.jpg) |
 
 <br/>
 <br/>
@@ -516,7 +516,7 @@ In such a scenario, the process would begin by establishing a performance baseli
 ### 6.6 Backup and Restore Validation
 
 A backup and restore procedure was performed to verify that the `novera` database could be exported, restored, and used independently of the original database.
-It follows 4 steps detailed below using command referenced in [tests/backup.ps1](tests/backup.ps1).
+The procedure consists of four steps, using the commands defined in [tests/backup.ps1](tests/backup.ps1).
 
 <details>
 <summary><strong>Backup Creation</strong></summary>
@@ -548,32 +548,8 @@ It confirmed the presence of the expected database objects, including:
 - The `admin_unicity` index.
 - Access-control entries (ACLs).
 
-<details>
-<summary>See command result</summary>
-
 ```pwsh
-5093; 0 0 ACL - SCHEMA public pg_database_owner
-220; 1259 16841 TABLE public customers postgres
-5094; 0 0 ACL public TABLE customers postgres
-219; 1259 16840 SEQUENCE public customers_customer_id_seq postgres
-224; 1259 16861 TABLE public family_trees postgres
-5095; 0 0 ACL public TABLE family_trees postgres
-223; 1259 16860 SEQUENCE public family_trees_family_tree_id_seq postgres
-222; 1259 16854 TABLE public individuals postgres
-5096; 0 0 ACL public TABLE individuals postgres
-221; 1259 16853 SEQUENCE public individuals_individual_id_seq postgres
-232; 1259 16949 TABLE public tree_marriages postgres
-5097; 0 0 ACL public TABLE tree_marriages postgres
-231; 1259 16948 SEQUENCE public tree_marriages_tree_marriage_id_seq postgres
-228; 1259 16899 TABLE public tree_members postgres
-5098; 0 0 ACL public TABLE tree_members postgres
-227; 1259 16898 SEQUENCE public tree_members_tree_member_id_seq postgres
-226; 1259 16873 TABLE public tree_memberships postgres
-5099; 0 0 ACL public TABLE tree_memberships postgres
-225; 1259 16872 SEQUENCE public tree_memberships_tree_membership_id_seq postgres
-230; 1259 16926 TABLE public tree_relationships postgres
-5100; 0 0 ACL public TABLE tree_relationships postgres
-229; 1259 16925 SEQUENCE public tree_relationships_tree_relationship_id_seq postgres
+[...]
 5074; 0 16841 TABLE DATA public customers postgres
 5078; 0 16861 TABLE DATA public family_trees postgres
 5076; 0 16854 TABLE DATA public individuals postgres
@@ -581,37 +557,9 @@ It confirmed the presence of the expected database objects, including:
 5082; 0 16899 TABLE DATA public tree_members postgres
 5080; 0 16873 TABLE DATA public tree_memberships postgres
 5084; 0 16926 TABLE DATA public tree_relationships postgres
-5101; 0 0 SEQUENCE SET public customers_customer_id_seq postgres
-5102; 0 0 SEQUENCE SET public family_trees_family_tree_id_seq postgres
-5103; 0 0 SEQUENCE SET public individuals_individual_id_seq postgres
-5104; 0 0 SEQUENCE SET public tree_marriages_tree_marriage_id_seq postgres
-5105; 0 0 SEQUENCE SET public tree_members_tree_member_id_seq postgres
-5106; 0 0 SEQUENCE SET public tree_memberships_tree_membership_id_seq postgres
-5107; 0 0 SEQUENCE SET public tree_relationships_tree_relationship_id_seq postgres
-4892; 2606 16852 CONSTRAINT public customers customers_email_key postgres
-4894; 2606 16850 CONSTRAINT public customers customers_pkey postgres
-4898; 2606 16871 CONSTRAINT public family_trees family_trees_pkey postgres
-4896; 2606 16859 CONSTRAINT public individuals individuals_pkey postgres
-4915; 2606 16962 CONSTRAINT public tree_marriages tree_marriages_husband_tree_member_id_wife_tree_member_id_key postgres
-4917; 2606 16960 CONSTRAINT public tree_marriages tree_marriages_pkey postgres
-4905; 2606 16914 CONSTRAINT public tree_members tree_members_individual_id_family_tree_id_key postgres
-4907; 2606 16910 CONSTRAINT public tree_members tree_members_pkey postgres
-4901; 2606 16886 CONSTRAINT public tree_memberships tree_memberships_customer_id_family_tree_id_key postgres
-4903; 2606 16884 CONSTRAINT public tree_memberships tree_memberships_pkey postgres
-4911; 2606 16937 CONSTRAINT public tree_relationships tree_relationships_parent_tree_member_id_child_tree_member__key postgres
-4913; 2606 16935 CONSTRAINT public tree_relationships tree_relationships_pkey postgres
-4909; 2606 16912 CONSTRAINT public tree_members uq_tree_members_member_tree postgres
-4899; 1259 16897 INDEX public admin_unicity postgres
-4922; 2606 16943 FK CONSTRAINT public tree_relationships fk_tree_members_same_tree_id_child postgres
-4924; 2606 16963 FK CONSTRAINT public tree_marriages fk_tree_members_same_tree_id_husband postgres
-4923; 2606 16938 FK CONSTRAINT public tree_relationships fk_tree_members_same_tree_id_parent postgres
-4925; 2606 16968 FK CONSTRAINT public tree_marriages fk_tree_members_same_tree_id_wife postgres
-4920; 2606 16920 FK CONSTRAINT public tree_members tree_members_family_tree_id_fkey postgres
-4921; 2606 16915 FK CONSTRAINT public tree_members tree_members_individual_id_fkey postgres
-4918; 2606 16887 FK CONSTRAINT public tree_memberships tree_memberships_customer_id_fkey postgres
-4919; 2606 16892 FK CONSTRAINT public tree_memberships tree_memberships_family_tree_id_fkey postgres
+[...]
 ```
-</details>
+
 
 </details>
 
