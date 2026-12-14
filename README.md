@@ -176,52 +176,39 @@ Separating these relationship types keeps the data model flexible and avoids mix
 
 ### 3.2 Data Integrity and Business Rules
 
-<br/>
+The Novera database uses native PostgreSQL mechanisms to enforce the business rules that can be handled directly at the database level.  
+However, some genealogy-specific rules require application logic and are intentionally excluded from this laboratory to keep its scope focused on SQL design and implementation.
 
-<details>
-<summary><strong>Structural integrity constraints</strong></summary>
+<br>
 
-<br/>
+#### Database-level constraints
 
-To prevent invalid or inconsistent data from being stored in the database, the following mechanisms were used :
+One representative example is the `admin_unicity` partial unique index, created on `tree_memberships`:
 
+```sql
+CREATE UNIQUE INDEX admin_unicity
+ON tree_memberships (family_tree_id)
+WHERE role = 'admin';
+```
 
-| Mechanism              | Purpose                                                            | Example                                                                                                                                                                                 |
-|------------------------|--------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Primary keys           | Give each record a unique identifier                               | `tree_member_id` uniquely identifies each genealogical profile.                                                                                                                         |
-| Foreign keys           | Ensure that a referenced record exists.                            | A membership cannot reference a customer who does not exist in `customers`.                                                                                                             |
-| Composite foreign keys | Check multiple columns together when validating a relationship.    | In Novera, `family_tree_id` is checked alongside `tree_member_id`. This ensures that both members involved in a parent-child relationship or a marriage belong to the same family tree. |
-| Unique constraints     | Prevent duplicate values or combinations of values.                | The same global individual cannot be associated with the same family tree more than once.                                                                                               |
-| Check constraints      | Restrict the values a column can contain.                          | `visibility` can only be `public` or `private`.                                                                                                                                         |
-| Not-null constraints   | Require a value to be provided.                                    | Every tree member must have a defined sex.                                                                                                                                              |
-| Partial unique indexes | Enforce uniqueness only for records matching a specific condition. | The `admin_unicity` index applies only to memberships where `role = 'admin'`. PostgreSQL therefore rejects a second administrator assignment for the same family tree.                  |
+This index applies uniqueness only to memberships with the `admin` role.  
+It prevents a family tree from having more than one administrator, while allowing multiple co-administrators.
 
+However, this constraint only enforces a maximum of one administrator, not a minimum of one. It also does not enforce the maximum of ten co-administrators defined by the Novera business rules. This limit would require application-level validation.
 
-These mechanisms are evaluated by PostgreSQL when data is inserted or updated. If an operation violates a constraint, the database rejects it.
-</details>
+<br>
 
----
+#### Application-level responsibilities
 
-<details>
-<summary><strong>Application-level responsibilities</strong></summary>
+Other genealogy-specific rules also require application logic because they depend on multiple records, user permissions or the sequence of operations.
 
-<br/>
+Examples include:
 
-Some business rules require more than checking the values or references involved in a single database operation. They may depend on several records, the current state of a family tree, or a sequence of actions.
-
-These rules are not implemented through PostgreSQL constraints in this laboratory. They must be handled by the future application layer.
-
-For example:
-
-- **Administrator management:** The partial unique index prevents multiple administrators, but it does not guarantee that a tree always has one. Administrator succession and account deletion also require application logic.
-- **Collaboration limits:** Enforcing a maximum number of co-administrators requires checking the existing memberships before accepting a new one.
-- **Genealogical consistency:** Validating parent counts, parent sex, and husband/wife sex requires checking the profiles involved in each relationship.
-- **Access control:** Determining whether a customer can view or modify a public or private tree requires authorization logic based on the user's identity and membership.
-- **Genealogical consistency across relationships:** Detecting complex inconsistencies and cycles requires examining multiple relationships rather than validating a single record.
-
-This distinction is intentional: PostgreSQL enforces the structural rules defined in the database, while the future application is responsible for coordinating business rules and user actions.
-</details>
-
+- **Administrator management:** Ensuring that every tree has an administrator, assigning a successor when an administrator leaves, and handling account deletion.
+- **Collaboration limits:** Preventing more than ten co-administrators from joining a tree.
+- **Genealogical consistency:** Enforcing parent limits, validating parent sex, and ensuring that marriage participants match the expected husband/wife roles.
+- **Access control:** Determining whether a customer can view or modify a public or private tree based on their identity and membership.
+- **Relationship consistency:** Detecting complex genealogical inconsistencies, such as cycles in parent-child relationships.
 ---
 <br>
 <br>
