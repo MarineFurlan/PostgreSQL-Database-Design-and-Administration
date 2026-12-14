@@ -803,9 +803,6 @@ These improvements are not part of the current implementation.
 <br>
 
 ## Author
-
-**[Your Name]**  
-[Professional title]
-
-- LinkedIn: [Your LinkedIn profile]
-- GitHub: [Your GitHub profile]
+**Furlan Marine - Certified AWS Solutions Architect - Associate** \
+📌https://www.linkedin.com/in/marinefurlan/ \
+🎓https://www.credly.com/badges/06426b31-106e-4251-b866-6da8f4200e68/linked_in?t=t7j3hl
