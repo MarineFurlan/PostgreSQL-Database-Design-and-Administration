@@ -67,7 +67,18 @@ and consists of seven tables.
 | `tree_relationships` | Parent-child relationships                        |
 | `tree_marriages`     | Marriage and divorce information                  |
 
+<br/>
+
 ![Logical_db_design.png](images/Logical_db_design.png)
+
+<br/>
+
+Below are the 3 family trees modeled in this project, actually containing data (the one with id=3 is empty)
+<details>
+<summary>Show the family trees</summary>
+
+![family_trees.jpg](images/3_family_trees.jpg)
+</details>
 
 <br/>
 <br/>
@@ -78,6 +89,8 @@ and consists of seven tables.
 
 <details>
 <summary><strong>Difference between individuals and members</strong></summary>
+
+<br/>
 
 On genealogy platforms, due to the customer creation of its own tree, a lot of error happens.  
 Therefore, the same person may appear in multiple family trees created by different customers.  
@@ -223,13 +236,7 @@ The SQL scripts follow the execution order:
 The seed script is intended for an empty database.  
 Its generated identifiers and relationship references depend on the insertion order used by the script.  
 
-This is the visual structure of the three family trees containing data :
-<details>
-<summary>Show the family trees</summary>
 
-![family_trees.jpg](images/3_family_trees.jpg)
-
-</details>
 
 ### 4.2 SQL Query Development
 
