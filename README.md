@@ -142,28 +142,28 @@ This avoids creating a fixed number of parent or child columns, which would limi
 
 **Poor design:**
 
-| Parent | Child_01 | Child_02 | Child_03 | [...] | Child_12 |
-|---|---|---|---|---|---|
-| John | Alice | Peter | Emma | - | Georges |
-| Mary | Alice | Peter | Emma | - | Georges |
-| Maurice | Lucas | - | - | - | - |
-| Stephanie | Lucas | - | - | - | - |
+| Parent    | Child_01 | Child_02 | Child_03 | [...] | Child_12 |
+|-----------|----------|----------|----------|-------|----------|
+| John      | Alice    | Peter    | Emma     | -     | Georges  |
+| Mary      | Alice    | Peter    | Emma     | -     | Georges  |
+| Maurice   | Lucas    | -        | -        | -     | -        |
+| Stephanie | Lucas    | -        | -        | -     | -        |
 
-</br>
+<br>
 
 **Normalized design:**
 
 | Relationship ID | Parent | Child |
-|---|---|---|
-| 1 | John | Alice |
-| 2 | Mary | Alice |
-| 3 | John | Peter |
-| 4 | Mary | Peter |
+|-----------------|--------|-------|
+| 1               | John   | Alice |
+| 2               | Mary   | Alice |
+| 3               | John   | Peter |
+| 4               | Mary   | Peter |
 
 This structure also allows siblings to be identified through shared parents, without storing sibling relationships separately.
 
-</br>
-</br>
+<br>
+<br>
 
 Marriage records are stored in a separate `tree_marriages` table because they have their own attributes, such as marriage and divorce dates and places. This also supports multiple marriages for the same person without modifying their genealogical profile.
 
