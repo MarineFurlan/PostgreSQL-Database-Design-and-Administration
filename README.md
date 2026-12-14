@@ -16,7 +16,7 @@
 - [8. Limitations and Future Improvements](#8-limitations-and-future-improvements)
 - [9. References](#9-references)
 
-
+<br>
 
 ## 1. Introduction
 
@@ -33,8 +33,7 @@ The objective was to build a consistent and maintainable database architecture w
 - DBeaver Community 26.2.4  
 - PowerShell
 
-
-
+<br>
 
 ## 2. Objectives
 
@@ -49,7 +48,7 @@ The objective was to build a consistent and maintainable database architecture w
 | Database operations   | Perform logical backups and validate restoration                |
 | Documentation         | Record architectural decisions, implementation and test results |
 
-
+<br>
 
 ## 3. Architecture and Data Model
 
@@ -198,7 +197,7 @@ It prevents a family tree from having more than one administrator, while allowin
 However, this constraint only enforces a maximum of one administrator, not a minimum of one. It also does not enforce the maximum of ten co-administrators defined by the Novera business rules. This limit would require application-level validation.
 </details>
 
-<br>
+---
 
 <details>
 <summary><strong>Application-level responsibilities</strong></summary>
@@ -255,7 +254,7 @@ Its generated identifiers and relationship references depend on the insertion or
 
 The queries use joins, common table expressions, aggregation, filtering, `ILIKE`, `DISTINCT`, and `COALESCE`.
 
-
+<br>
 
 ## 5. Access Control, Performance and Backups
 
@@ -400,7 +399,7 @@ The appropriate strategy would depend not only on the number of records, but als
 The complete commands, verification results and operational limitations are documented in [`docs/operations.md`](docs/operations.md).
 -->
 
-
+<br>
 
 ## 6. Validation Results
 
@@ -745,7 +744,7 @@ The tests confirmed the following results:
 | Performance        | Execution plans analysed and two candidate indexes tested temporarily.             | No additional index retained for the small dataset.         |
 | Backup and restore | Custom-format backup inspected, restored to a separate database, and checked.      | Data and tested structural elements recovered successfully. |
 
-
+<br>
 
 ## 7. Repository Structure
 
@@ -778,7 +777,7 @@ The tests confirmed the following results:
 | `sql/`     | Database structure, demonstration data and business queries |
 | `tests/`   | Validation tests                                            |
 
-
+<br>
 
 ## 8. Limitations and Future Improvements
 
@@ -805,7 +804,7 @@ The tests confirmed the following results:
 
 These improvements are not part of the current implementation.
 
-
+<br>
 
 ## 9. References
 
@@ -818,7 +817,7 @@ These improvements are not part of the current implementation.
 - [PostgreSQL — pg_restore](https://www.postgresql.org/docs/18/app-pgrestore.html)
 - [DBeaver Documentation](https://dbeaver.com/docs/dbeaver/)
 
-
+<br>
 
 ## Author
 
