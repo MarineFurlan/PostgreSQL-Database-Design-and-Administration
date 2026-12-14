@@ -235,25 +235,6 @@ The SQL scripts follow the execution order:
 The seed script is intended for an empty database.  
 Its generated identifiers and relationship references depend on the insertion order used by the script.  
 
-
-
-### 4.2 SQL Query Development
-
- [Ten business queries](sql/03_queries.sql) were developed and executed to demonstrate common genealogy platform operations:
-
-1. Retrieve all members of a family tree.
-2. Count members in each family tree.
-3. Retrieve all collaborators of a family tree.
-4. List all family trees associated with a customer.
-5. Retrieve the parents of a member.
-6. Retrieve the children of a member.
-7. Retrieve siblings through shared parents.
-8. Retrieve marriages in a family tree.
-9. Search for a member by name within a tree.
-10. Generate statistics for each family tree.
-
-The queries use joins, common table expressions, aggregation, filtering, `ILIKE`, `DISTINCT`, and `COALESCE`.
-
 <br>
 
 ## 5. Access Control, Performance and Backups
