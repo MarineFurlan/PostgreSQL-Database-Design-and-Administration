@@ -85,9 +85,13 @@ Below are the 3 family trees modeled in this project, actually containing data (
 
 ### 3.1 Key Design Decisions
 
+This section presents the key design decisions behind the Novera data model. It clarifies concepts that must not be confused, such as global individual identities and tree-specific member profiles, and explains how normalization principles and relationships between database keys shaped the model.
 
-This section presents the key design decisions behind the Novera data model.  
-It clarifies concepts that must not be confused, such as global individual identities and tree-specific member profiles, and explains how considerations regarding normalization principles and relationships between database keys shaped the design of a consistent, logical, and maintainable relational model.
+The data structure follows the principles of First, Second and Third Normal Forms (1NF, 2NF and 3NF), aiming to reduce redundant information and prevent update inconsistencies. Each entity and relationship is stored in the appropriate table, while primary and foreign keys ensure that the different parts of the model remain properly connected.
+
+The following decisions illustrate how these principles were applied to build a consistent, logical and maintainable relational model.
+
+<br/>
 
 <details>
 <summary><strong>Difference between individuals and members</strong></summary>
@@ -164,28 +168,6 @@ This structure also allows siblings to be identified through shared parents, wit
 Marriage records are stored in a separate `tree_marriages` table because they have their own attributes, such as marriage and divorce dates and places. This also supports multiple marriages for the same person without modifying their genealogical profile.
 
 Separating these relationship types keeps the data model flexible and avoids mixing different types of information.
-</details>
-
----
-
-<details>
-<summary><strong>Normalization</strong></summary>
-
-<br/>
-
-The model was developed using the principles of First, Second and Third Normal Forms (1NF, 2NF and 3NF). The objective was to reduce unnecessary duplication and ensure that each piece of information is stored in the appropriate place.
-
-For instance, customer email addresses are stored in `customers`, not repeated in every family tree membership.  
-If a customer changes their email address, it only needs to be updated in one place.
-
-Similarly, family tree names are stored in `family_trees`, while `tree_memberships` only references the corresponding `family_tree_id`.  
-This avoids repeating tree information for every collaborator.
-
-The separation between `individuals` and `tree_members` follows the same principle: global identity is stored once, while tree-specific genealogical information is stored in the corresponding profile.
-
-Finally, parent-child relationships and marriages are represented in dedicated tables instead of being stored as multiple parent names or marriage details directly inside a member's profile.
-
-These decisions help prevent update anomalies, reduce redundant data and make relationships easier to maintain through primary keys and foreign keys.
 </details>
 
 <br>
