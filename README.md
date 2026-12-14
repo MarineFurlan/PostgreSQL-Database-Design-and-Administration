@@ -16,7 +16,7 @@
 - [8. Limitations and Future Improvements](#8-limitations-and-future-improvements)
 - [9. References](#9-references)
 
----
+
 
 ## 1. Introduction
 
@@ -34,7 +34,7 @@ The objective was to build a consistent and maintainable database architecture w
 - PowerShell
 
 
----
+
 
 ## 2. Objectives
 
@@ -49,7 +49,7 @@ The objective was to build a consistent and maintainable database architecture w
 | Database operations   | Perform logical backups and validate restoration                |
 | Documentation         | Record architectural decisions, implementation and test results |
 
----
+
 
 ## 3. Architecture and Data Model
 
@@ -181,7 +181,8 @@ However, some genealogy-specific rules require application logic and are intenti
 
 <br>
 
-#### Database-level constraints
+<details>
+<summary><strong>Database-level constraints</strong></summary>
 
 One representative example is the `admin_unicity` partial unique index, created on `tree_memberships`:
 
@@ -195,10 +196,13 @@ This index applies uniqueness only to memberships with the `admin` role.
 It prevents a family tree from having more than one administrator, while allowing multiple co-administrators.
 
 However, this constraint only enforces a maximum of one administrator, not a minimum of one. It also does not enforce the maximum of ten co-administrators defined by the Novera business rules. This limit would require application-level validation.
+</details>
 
 <br>
 
-#### Application-level responsibilities
+<details>
+<summary><strong>Application-level responsibilities</strong></summary>
+
 
 Other genealogy-specific rules also require application logic because they depend on multiple records, user permissions or the sequence of operations.
 
@@ -209,7 +213,10 @@ Examples include:
 - **Genealogical consistency:** Enforcing parent limits, validating parent sex, and ensuring that marriage participants match the expected husband/wife roles.
 - **Access control:** Determining whether a customer can view or modify a public or private tree based on their identity and membership.
 - **Relationship consistency:** Detecting complex genealogical inconsistencies, such as cycles in parent-child relationships.
----
+</details>
+
+
+
 <br>
 <br>
 
@@ -248,7 +255,7 @@ Its generated identifiers and relationship references depend on the insertion or
 
 The queries use joins, common table expressions, aggregation, filtering, `ILIKE`, `DISTINCT`, and `COALESCE`.
 
----
+
 
 ## 5. Access Control, Performance and Backups
 
@@ -393,7 +400,7 @@ The appropriate strategy would depend not only on the number of records, but als
 The complete commands, verification results and operational limitations are documented in [`docs/operations.md`](docs/operations.md).
 -->
 
----
+
 
 ## 6. Validation Results
 
@@ -738,7 +745,7 @@ The tests confirmed the following results:
 | Performance        | Execution plans analysed and two candidate indexes tested temporarily.             | No additional index retained for the small dataset.         |
 | Backup and restore | Custom-format backup inspected, restored to a separate database, and checked.      | Data and tested structural elements recovered successfully. |
 
----
+
 
 ## 7. Repository Structure
 
@@ -771,7 +778,7 @@ The tests confirmed the following results:
 | `sql/`     | Database structure, demonstration data and business queries |
 | `tests/`   | Validation tests                                            |
 
----
+
 
 ## 8. Limitations and Future Improvements
 
@@ -798,7 +805,7 @@ The tests confirmed the following results:
 
 These improvements are not part of the current implementation.
 
----
+
 
 ## 9. References
 
@@ -811,7 +818,7 @@ These improvements are not part of the current implementation.
 - [PostgreSQL — pg_restore](https://www.postgresql.org/docs/18/app-pgrestore.html)
 - [DBeaver Documentation](https://dbeaver.com/docs/dbeaver/)
 
----
+
 
 ## Author
 
@@ -820,8 +827,3 @@ These improvements are not part of the current implementation.
 
 - LinkedIn: [Your LinkedIn profile]
 - GitHub: [Your GitHub profile]
-
----
-
-*Last updated: December 2026*  
-*This project was developed in an isolated local laboratory environment for educational and portfolio purposes.*
