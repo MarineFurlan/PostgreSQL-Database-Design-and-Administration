@@ -793,7 +793,7 @@ These improvements are not part of the current implementation.
 
 - [PostgreSQL Documentation — Version 18](https://www.postgresql.org/docs/18/)
 - [DBeaver Documentation](https://dbeaver.com/docs/dbeaver/)
-- [Myheritage plateform inspiration](https://www.myheritage.fr)
+- [Myheritage platform inspiration](https://www.myheritage.fr)
 
 <br>
 
